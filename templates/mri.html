@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>MRI Image Analysis</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f7fb;
+            color: #1f2937;
+        }
+
+        /* =========================
+           HEADER
+        ========================== */
+
+        header {
+            background: #123b5d;
+            color: white;
+            padding: 25px 40px;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 30px;
+        }
+
+        header p {
+            margin-top: 8px;
+            opacity: 0.85;
+        }
+
+        /* =========================
+           CONTAINER
+        ========================== */
+
+        .container {
+            max-width: 1100px;
+            margin: 35px auto;
+            padding: 20px;
+        }
+
+        /* =========================
+           BACK BUTTON
+        ========================== */
+
+        .back {
+            display: inline-block;
+            margin-bottom: 25px;
+            background: #123b5d;
+            color: white;
+            padding: 10px 18px;
+            text-decoration: none;
+            border-radius: 7px;
+        }
+
+        .back:hover {
+            background: #0d2d46;
+        }
+
+        /* =========================
+           CARD
+        ========================== */
+
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+
+            box-shadow:
+                0 4px 15px rgba(0, 0, 0, 0.10);
+
+            margin-bottom: 25px;
+        }
+
+        .card h2 {
+            margin-top: 0;
+            color: #123b5d;
+        }
+
+        /* =========================
+           FORM
+        ========================== */
+
+        label {
+            display: block;
+            margin-top: 15px;
+            margin-bottom: 7px;
+            font-weight: bold;
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 12px;
+
+            border: 1px solid #cbd5e1;
+
+            border-radius: 7px;
+
+            font-size: 15px;
+
+            background: white;
+        }
+
+        input:focus,
+        select:focus {
+            outline: none;
+            border-color: #123b5d;
+        }
+
+        /* =========================
+           BUTTON
+        ========================== */
+
+        button {
+            margin-top: 20px;
+
+            background: #123b5d;
+
+            color: white;
+
+            border: none;
+
+            padding: 13px 25px;
+
+            border-radius: 8px;
+
+            cursor: pointer;
+
+            font-size: 15px;
+
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #0d2d46;
+        }
+
+        /* =========================
+           MESSAGE
+        ========================== */
+
+        #message {
+            margin-top: 20px;
+            padding: 12px;
+            border-radius: 7px;
+            font-weight: bold;
+        }
+
+        /* =========================
+           RESULTS
+        ========================== */
+
+        #results {
+            display: none;
+        }
+
+        .image-grid {
+            display: grid;
+
+            grid-template-columns:
+                repeat(auto-fit,
+                    minmax(300px, 1fr));
+
+            gap: 25px;
+
+            margin-top: 20px;
+        }
+
+        .image-box {
+            background: #f8fafc;
+
+            border: 1px solid #e2e8f0;
+
+            border-radius: 12px;
+
+            padding: 15px;
+
+            text-align: center;
+        }
+
+        .image-box h3 {
+            margin-top: 0;
+            color: #123b5d;
+        }
+
+        .image-box img {
+            width: 100%;
+
+            max-height: 500px;
+
+            object-fit: contain;
+
+            background: black;
+
+            border-radius: 8px;
+
+            display: block;
+        }
+
+        /* =========================
+           INFORMATION
+        ========================== */
+
+        .info {
+            margin-top: 20px;
+
+            background: #eff6ff;
+
+            border-left: 5px solid #123b5d;
+
+            padding: 15px;
+
+            border-radius: 7px;
+        }
+
+        .info p {
+            margin: 7px 0;
+        }
+
+        /* =========================
+           DOWNLOAD
+        ========================== */
+
+        .download {
+            display: inline-block;
+
+            margin-top: 20px;
+
+            background: #123b5d;
+
+            color: white;
+
+            text-decoration: none;
+
+            padding: 11px 20px;
+
+            border-radius: 7px;
+        }
+
+        .download:hover {
+            background: #0d2d46;
+        }
+
+        /* =========================
+           FOOTER
+        ========================== */
+
+        footer {
+            text-align: center;
+
+            padding: 25px;
+
+            background: #123b5d;
+
+            color: white;
+
+            margin-top: 50px;
+        }
+
+        /* =========================
+           MOBILE
+        ========================== */
+
+        @media (max-width: 600px) {
+
+            header {
+                padding: 20px;
+            }
+
+            header h1 {
+                font-size: 24px;
+            }
+
+            .container {
+                padding: 12px;
+            }
+
+            .card {
+                padding: 20px;
+            }
+
+        }
+    </style>
+
+</head>
+
+
+<body>
+
+
+    <!-- =========================================================
+     HEADER
+========================================================= -->
+
+    <header>
+
+        <h1>
+            🧠 MRI Image Analysis
+        </h1>
+
+        <p>
+            Medical Image Processing Platform
+        </p>
+
+    </header>
+
+
+    <!-- =========================================================
+     MAIN
+========================================================= -->
+
+    <div class="container">
+
+
+        <a href="/" class="back">
+            ← Back to Dashboard
+        </a>
+
+
+        <!-- =====================================================
+         MRI PROCESSING CARD
+    ====================================================== -->
+
+        <div class="card">
+
+            <h2>
+                MRI Processing
+            </h2>
+
+
+            <form id="mriForm">
+
+
+                <!-- =========================
+                 MRI IMAGE
+            ========================== -->
+
+                <label>
+                    Upload MRI Image
+                </label>
+
+                <input type="file" id="mriFile" accept=".jpg,.jpeg,.png,.bmp,.tif,.tiff" required>
+
+
+                <!-- =========================
+                 MRI TYPE
+            ========================== -->
+
+                <label>
+                    MRI Image Type
+                </label>
+
+                <select id="mriType">
+
+                    <option value="T1">
+                        T1-Weighted
+                    </option>
+
+                    <option value="T2">
+                        T2-Weighted
+                    </option>
+
+                    <option value="FLAIR">
+                        FLAIR
+                    </option>
+
+                    <option value="DWI">
+                        Diffusion Weighted Imaging
+                    </option>
+
+                    <option value="ADC">
+                        ADC
+                    </option>
+
+                </select>
+
+
+                <!-- =========================
+                 PROCESSING METHOD
+            ========================== -->
+
+                <label>
+                    Processing Method
+                </label>
+
+                <select id="method">
+
+
+                    <!-- =====================
+                     NOISE REDUCTION
+                ====================== -->
+
+                    <optgroup label="🧹 Noise Reduction">
+
+                        <option value="median">
+                            Median Noise Reduction
+                        </option>
+
+                        <option value="gaussian">
+                            Gaussian Smoothing
+                        </option>
+
+                    </optgroup>
+
+
+                    <!-- =====================
+                     ENHANCEMENT
+                ====================== -->
+
+                    <optgroup label="✨ Image Enhancement">
+
+                        <option value="enhance">
+                            Image Enhancement
+                        </option>
+
+                        <option value="histogram">
+                            Histogram Equalization
+                        </option>
+
+                        <option value="autocontrast">
+                            Automatic Contrast Enhancement
+                        </option>
+
+                        <option value="brightness">
+                            Brightness Adjustment
+                        </option>
+
+                        <option value="sharpen">
+                            Image Sharpening
+                        </option>
+
+                        <option value="detail">
+                            Detail Enhancement
+                        </option>
+
+                        <option value="clahe">
+                            Local Contrast Enhancement
+                        </option>
+
+                    </optgroup>
+
+
+                    <!-- =====================
+                     EDGE DETECTION
+                ====================== -->
+
+                    <optgroup label="🔍 Edge & Feature Detection">
+
+                        <option value="edge">
+                            Edge Detection
+                        </option>
+
+                        <option value="sobel">
+                            Sobel Edge Detection
+                        </option>
+
+                        <option value="laplacian">
+                            Laplacian Edge Detection
+                        </option>
+
+                        <option value="contour">
+                            Contour Detection
+                        </option>
+
+                        <option value="emboss">
+                            Emboss Enhancement
+                        </option>
+
+                    </optgroup>
+
+
+                    <!-- =====================
+                     SEGMENTATION & ROI
+                ====================== -->
+
+                    <optgroup label="🎯 Segmentation & ROI">
+
+                        <option value="segment">
+                            Otsu Threshold Segmentation
+                        </option>
+
+                        <option value="roi">
+                            Region of Interest (ROI) Extraction
+                        </option>
+
+                    </optgroup>
+
+
+                    <!-- =====================
+                     INTENSITY PROCESSING
+                ====================== -->
+
+                    <optgroup label="🎨 Intensity Processing">
+
+                        <option value="invert">
+                            Intensity Inversion
+                        </option>
+
+                        <option value="posterize">
+                            Intensity Level Reduction
+                        </option>
+
+                        <option value="solarize">
+                            Solarization
+                        </option>
+
+                    </optgroup>
+
+
+                </select>
+
+
+                <!-- =========================
+                 ANALYZE BUTTON
+            ========================== -->
+
+                <button type="submit">
+
+                    🔍 Analyze MRI
+
+                </button>
+
+
+            </form>
+
+
+            <div id="message"></div>
+
+        </div>
+
+
+        <!-- =====================================================
+         RESULTS
+    ====================================================== -->
+
+        <div class="card" id="results">
+
+            <h2>
+                MRI Processing Result
+            </h2>
+
+
+            <div class="image-grid">
+
+
+                <!-- ORIGINAL -->
+
+                <div class="image-box">
+
+                    <h3>
+                        Original MRI
+                    </h3>
+
+                    <img id="originalImage" alt="Original MRI">
+
+                </div>
+
+
+                <!-- PROCESSED -->
+
+                <div class="image-box">
+
+                    <h3>
+                        Processed MRI
+                    </h3>
+
+                    <img id="processedImage" alt="Processed MRI">
+
+                </div>
+
+
+            </div>
+
+
+            <!-- =========================
+             RESULT INFORMATION
+        ========================== -->
+
+            <div class="info">
+
+                <p>
+
+                    <strong>
+                        MRI Type:
+                    </strong>
+
+                    <span id="resultMriType"></span>
+
+                </p>
+
+
+                <p>
+
+                    <strong>
+                        Processing Method:
+                    </strong>
+
+                    <span id="resultProcessing"></span>
+
+                </p>
+
+
+                <p>
+
+                    <strong>
+                        Image Size:
+                    </strong>
+
+                    <span id="resultSize"></span>
+
+                </p>
+
+            </div>
+
+
+            <!-- DOWNLOAD -->
+
+            <a id="downloadButton" class="download" href="#">
+
+                ⬇ Download Processed MRI
+
+            </a>
+
+
+        </div>
+
+
+    </div>
+
+
+    <!-- =========================================================
+     FOOTER
+========================================================= -->
+
+    <footer>
+
+        Biomedical Engineering Project |
+        MRI Image Processing
+
+    </footer>
+
+
+    <!-- =========================================================
+     JAVASCRIPT
+========================================================= -->
+
+    <script>
+
+        document
+            .getElementById("mriForm")
+            .addEventListener(
+                "submit",
+                async function (event) {
+
+                    event.preventDefault();
+
+
+                    /* =========================
+                       GET INPUTS
+                    ========================== */
+
+                    const file =
+                        document
+                            .getElementById("mriFile")
+                            .files[0];
+
+
+                    const mriType =
+                        document
+                            .getElementById("mriType")
+                            .value;
+
+
+                    const method =
+                        document
+                            .getElementById("method")
+                            .value;
+
+
+                    const message =
+                        document
+                            .getElementById("message");
+
+
+                    const results =
+                        document
+                            .getElementById("results");
+
+
+                    /* =========================
+                       CHECK FILE
+                    ========================== */
+
+                    if (!file) {
+
+                        message.innerText =
+                            "❌ Please select an MRI image.";
+
+                        return;
+
+                    }
+
+
+                    /* =========================
+                       FORM DATA
+                    ========================== */
+
+                    const formData =
+                        new FormData();
+
+
+                    formData.append(
+                        "file",
+                        file
+                    );
+
+
+                    formData.append(
+                        "mri_type",
+                        mriType
+                    );
+
+
+                    formData.append(
+                        "method",
+                        method
+                    );
+
+
+                    /* =========================
+                       PROCESSING
+                    ========================== */
+
+                    message.innerText =
+                        "⏳ Processing MRI...";
+
+
+                    results.style.display =
+                        "none";
+
+
+                    try {
+
+                        const response =
+                            await fetch(
+                                "/upload_mri",
+                                {
+                                    method: "POST",
+                                    body: formData
+                                }
+                            );
+
+
+                        const data =
+                            await response.json();
+
+
+                        if (
+                            !response.ok ||
+                            !data.success
+                        ) {
+
+                            throw new Error(
+                                data.error ||
+                                "MRI processing failed."
+                            );
+
+                        }
+
+
+                        /* =========================
+                           DISPLAY IMAGES
+                        ========================== */
+
+                        document
+                            .getElementById(
+                                "originalImage"
+                            )
+                            .src =
+                            data.original_image;
+
+
+                        document
+                            .getElementById(
+                                "processedImage"
+                            )
+                            .src =
+                            data.processed_image;
+
+
+                        /* =========================
+                           DISPLAY INFORMATION
+                        ========================== */
+
+                        document
+                            .getElementById(
+                                "resultMriType"
+                            )
+                            .innerText =
+                            data.mri_type;
+
+
+                        document
+                            .getElementById(
+                                "resultProcessing"
+                            )
+                            .innerText =
+                            data.processing;
+
+
+                        document
+                            .getElementById(
+                                "resultSize"
+                            )
+                            .innerText =
+                            data.width
+                            + " × "
+                            + data.height
+                            + " pixels";
+
+
+                        /* =========================
+                           DOWNLOAD
+                        ========================== */
+
+                        document
+                            .getElementById(
+                                "downloadButton"
+                            )
+                            .href =
+                            data.download_url;
+
+
+                        /* =========================
+                           SHOW RESULTS
+                        ========================== */
+
+                        results.style.display =
+                            "block";
+
+
+                        message.innerText =
+                            "✅ MRI analysis completed successfully!";
+
+                    }
+
+
+                    catch (error) {
+
+                        message.innerText =
+                            "❌ "
+                            + error.message;
+
+                    }
+
+                }
+
+            );
+
+    </script>
+
+
+</body>
+
+</html>

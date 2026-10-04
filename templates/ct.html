@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>CT Scan Analysis</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f7fb;
+            color: #1f2937;
+        }
+
+        header {
+            background: #123b5d;
+            color: white;
+            padding: 25px 45px;
+        }
+
+        header h1 {
+            font-size: 28px;
+        }
+
+        header p {
+            margin-top: 7px;
+            opacity: 0.85;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .back {
+            display: inline-block;
+            margin-bottom: 20px;
+            text-decoration: none;
+            color: #123b5d;
+            font-weight: bold;
+        }
+
+        .panel {
+            background: white;
+            border-radius: 14px;
+            padding: 25px;
+            margin-bottom: 25px;
+
+            box-shadow:
+                0 4px 15px rgba(0,0,0,0.08);
+
+            border: 1px solid #e5e7eb;
+        }
+
+        .panel h2 {
+            margin-bottom: 18px;
+            color: #123b5d;
+        }
+
+        .upload-area {
+            border: 2px dashed #9ca3af;
+            border-radius: 12px;
+            padding: 35px;
+            text-align: center;
+        }
+
+        input[type="file"] {
+            margin: 15px 0;
+        }
+
+        button {
+            border: none;
+            padding: 10px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            background: #123b5d;
+            color: white;
+            font-weight: bold;
+            margin: 5px;
+        }
+
+        button:hover {
+            opacity: 0.85;
+        }
+
+        .windows {
+            display: grid;
+            grid-template-columns:
+                repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+        }
+
+        .window-btn {
+            background: #e8f0f7;
+            color: #123b5d;
+        }
+
+        .window-btn.active {
+            background: #123b5d;
+            color: white;
+        }
+
+        .processing {
+            display: grid;
+            grid-template-columns:
+                repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+        }
+
+        .image-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+        }
+
+        .image-box {
+            text-align: center;
+        }
+
+        .image-box h3 {
+            margin-bottom: 12px;
+        }
+
+        .image-box img {
+            width: 100%;
+            max-height: 500px;
+            object-fit: contain;
+
+            background: #111827;
+
+            border-radius: 10px;
+
+            border: 1px solid #d1d5db;
+        }
+
+        .info {
+            display: grid;
+            grid-template-columns:
+                repeat(auto-fit, minmax(160px, 1fr));
+
+            gap: 15px;
+        }
+
+        .info-card {
+            background: #f8fafc;
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .info-card strong {
+            display: block;
+            color: #123b5d;
+            margin-bottom: 5px;
+        }
+
+        #status {
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        footer {
+            background: #123b5d;
+            color: white;
+            text-align: center;
+            padding: 20px;
+            margin-top: 40px;
+        }
+
+        @media (max-width: 700px) {
+
+            .image-grid {
+                grid-template-columns: 1fr;
+            }
+
+            header {
+                padding: 22px;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+<header>
+
+    <h1>🩻 CT Scan Analysis</h1>
+
+    <p>
+        CT Image Processing & Visualization Platform
+    </p>
+
+</header>
+
+
+<div class="container">
+
+
+    <a href="/" class="back">
+        ← Back to Dashboard
+    </a>
+
+
+    <!-- UPLOAD -->
+
+    <div class="panel">
+
+        <h2>1. Upload CT Image</h2>
+
+        <div class="upload-area">
+
+            <p>
+                Upload a CT image or DICOM file
+            </p>
+
+            <input
+                type="file"
+                id="ctFile"
+                accept=".dcm,.dicom,.png,.jpg,.jpeg"
+            >
+
+            <br>
+
+            <button onclick="uploadCT()">
+                Upload & Analyze
+            </button>
+
+            <div id="status"></div>
+
+        </div>
+
+    </div>
+
+
+    <!-- WINDOW PRESETS -->
+
+    <div class="panel">
+
+        <h2>2. CT Window Presets</h2>
+
+        <div class="windows">
+
+            <button
+                class="window-btn active"
+                onclick="processCT('original', this)"
+            >
+                Original
+            </button>
+
+            <button
+                class="window-btn"
+                onclick="processCT('brain', this)"
+            >
+                🧠 Brain
+            </button>
+
+            <button
+                class="window-btn"
+                onclick="processCT('lung', this)"
+            >
+                🫁 Lung
+            </button>
+
+            <button
+                class="window-btn"
+                onclick="processCT('bone', this)"
+            >
+                🦴 Bone
+            </button>
+
+            <button
+                class="window-btn"
+                onclick="processCT('abdomen', this)"
+            >
+                Abdomen
+            </button>
+
+            <button
+                class="window-btn"
+                onclick="processCT('mediastinum', this)"
+            >
+                Mediastinum
+            </button>
+
+        </div>
+
+    </div>
+
+
+    <!-- IMAGE PROCESSING -->
+
+    <div class="panel">
+
+        <h2>3. Image Processing</h2>
+
+        <div class="processing">
+
+            <button
+                onclick="processCT('contrast')"
+            >
+                Contrast
+            </button>
+
+            <button
+                onclick="processCT('sharpen')"
+            >
+                Sharpen
+            </button>
+
+            <button
+                onclick="processCT('median')"
+            >
+                Noise Reduction
+            </button>
+
+            <button
+                onclick="processCT('edge')"
+            >
+                Edge Detection
+            </button>
+
+            <button
+                onclick="processCT('threshold')"
+            >
+                Segmentation
+            </button>
+
+        </div>
+
+    </div>
+
+
+    <!-- IMAGE VIEW -->
+
+    <div class="panel">
+
+        <h2>4. CT Image Viewer</h2>
+
+        <div class="image-grid">
+
+
+            <div class="image-box">
+
+                <h3>
+                    Original CT
+                </h3>
+
+                <img
+                    id="originalImage"
+                    alt="Original CT"
+                >
+
+            </div>
+
+
+            <div class="image-box">
+
+                <h3>
+                    Processed CT
+                </h3>
+
+                <img
+                    id="processedImage"
+                    alt="Processed CT"
+                >
+
+            </div>
+
+
+        </div>
+
+    </div>
+
+
+    <!-- INFORMATION -->
+
+    <div class="panel">
+
+        <h2>5. Image Information</h2>
+
+        <div class="info">
+
+
+            <div class="info-card">
+
+                <strong>Width</strong>
+
+                <span id="width">
+                    -
+                </span>
+
+            </div>
+
+
+            <div class="info-card">
+
+                <strong>Height</strong>
+
+                <span id="height">
+                    -
+                </span>
+
+            </div>
+
+
+            <div class="info-card">
+
+                <strong>Minimum HU</strong>
+
+                <span id="minHU">
+                    -
+                </span>
+
+            </div>
+
+
+            <div class="info-card">
+
+                <strong>Maximum HU</strong>
+
+                <span id="maxHU">
+                    -
+                </span>
+
+            </div>
+
+
+            <div class="info-card">
+
+                <strong>Mean HU</strong>
+
+                <span id="meanHU">
+                    -
+                </span>
+
+            </div>
+
+
+        </div>
+
+    </div>
+
+
+    <!-- DOWNLOAD -->
+
+    <div class="panel">
+
+        <h2>6. Result</h2>
+
+        <button onclick="downloadResult()">
+            Download Processed CT
+        </button>
+
+    </div>
+
+
+</div>
+
+
+<footer>
+
+    Biomedical Processing Platform |
+    CT Scan Analysis
+
+</footer>
+
+
+
+<script>
+
+let uploadedFile = null;
+
+let currentMethod = "original";
+
+
+// ======================================================
+// UPLOAD CT
+// ======================================================
+
+async function uploadCT() {
+
+    const fileInput =
+        document.getElementById("ctFile");
+
+    if (!fileInput.files.length) {
+
+        document.getElementById("status").innerText =
+            "Please select a CT image first.";
+
+        return;
+    }
+
+    uploadedFile =
+        fileInput.files[0];
+
+    document.getElementById("status").innerText =
+        "Uploading and analyzing CT...";
+
+    const formData =
+        new FormData();
+
+    formData.append(
+        "file",
+        uploadedFile
+    );
+
+    formData.append(
+        "method",
+        "original"
+    );
+
+
+    try {
+
+        const response =
+            await fetch(
+                "/upload_ct",
+                {
+                    method: "POST",
+                    body: formData
+                }
+            );
+
+
+        const data =
+            await response.json();
+
+
+        if (!data.success) {
+
+            document.getElementById("status").innerText =
+                "Error: " + data.error;
+
+            return;
+        }
+
+
+        displayResult(data);
+
+        document.getElementById("status").innerText =
+            "CT uploaded successfully.";
+
+
+    } catch (error) {
+
+        document.getElementById("status").innerText =
+            "Server error: " + error;
+
+    }
+
+}
+
+
+
+// ======================================================
+// PROCESS CT
+// ======================================================
+
+async function processCT(
+    method,
+    button = null
+) {
+
+    if (!uploadedFile) {
+
+        document.getElementById("status").innerText =
+            "Please upload a CT image first.";
+
+        return;
+    }
+
+
+    currentMethod = method;
+
+
+    if (button) {
+
+        document
+            .querySelectorAll(".window-btn")
+            .forEach(
+                btn =>
+                    btn.classList.remove(
+                        "active"
+                    )
+            );
+
+        button.classList.add(
+            "active"
+        );
+    }
+
+
+    document.getElementById("status").innerText =
+        "Processing CT...";
+
+
+    const formData =
+        new FormData();
+
+    formData.append(
+        "file",
+        uploadedFile
+    );
+
+    formData.append(
+        "method",
+        method
+    );
+
+
+    try {
+
+        const response =
+            await fetch(
+                "/process_ct",
+                {
+                    method: "POST",
+                    body: formData
+                }
+            );
+
+
+        const data =
+            await response.json();
+
+
+        if (!data.success) {
+
+            document.getElementById("status").innerText =
+                "Error: " + data.error;
+
+            return;
+        }
+
+
+        displayResult(data);
+
+
+        document.getElementById("status").innerText =
+            "CT processing completed.";
+
+
+    } catch (error) {
+
+        document.getElementById("status").innerText =
+            "Processing error: " + error;
+
+    }
+
+}
+
+
+
+// ======================================================
+// DISPLAY RESULT
+// ======================================================
+
+function displayResult(data) {
+
+
+    if (data.original_image) {
+
+        document.getElementById(
+            "originalImage"
+        ).src =
+            data.original_image;
+
+    }
+
+
+    if (data.processed_image) {
+
+        document.getElementById(
+            "processedImage"
+        ).src =
+            data.processed_image;
+
+    }
+
+
+    if (data.width !== undefined) {
+
+        document.getElementById(
+            "width"
+        ).innerText =
+            data.width;
+
+    }
+
+
+    if (data.height !== undefined) {
+
+        document.getElementById(
+            "height"
+        ).innerText =
+            data.height;
+
+    }
+
+
+    if (data.minimum_hu !== undefined) {
+
+        document.getElementById(
+            "minHU"
+        ).innerText =
+            data.minimum_hu;
+
+    }
+
+
+    if (data.maximum_hu !== undefined) {
+
+        document.getElementById(
+            "maxHU"
+        ).innerText =
+            data.maximum_hu;
+
+    }
+
+
+    if (data.mean_hu !== undefined) {
+
+        document.getElementById(
+            "meanHU"
+        ).innerText =
+            data.mean_hu;
+
+    }
+
+}
+
+
+
+// ======================================================
+// DOWNLOAD
+// ======================================================
+
+function downloadResult() {
+
+    window.location.href =
+        "/download/ct";
+
+}
+
+</script>
+
+
+</body>
+
+</html>

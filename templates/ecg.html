@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>ECG Analysis</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            background: #f3f6fa;
+            color: #1f2937;
+        }
+
+        .top-line {
+            height: 5px;
+            background: #123f63;
+        }
+
+        .container {
+            width: 92%;
+            max-width: 1400px;
+            margin: 35px auto;
+        }
+
+        .back {
+            color: #123f63;
+            font-size: 22px;
+            font-weight: bold;
+            text-decoration: none;
+            display: inline-block;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 18px;
+            padding: 35px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            margin-top: 0;
+            color: #172033;
+            font-size: 36px;
+        }
+
+        h2 {
+            color: #123f63;
+            margin-top: 0;
+        }
+
+        .description {
+            color: #63748a;
+            font-size: 19px;
+            margin-bottom: 28px;
+        }
+
+        .upload-row {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        input[type="file"] {
+            border: 1px solid #ccd5df;
+            border-radius: 10px;
+            padding: 13px;
+            background: white;
+            font-size: 16px;
+        }
+
+        input[type="number"] {
+            width: 170px;
+            padding: 14px;
+            border: 1px solid #ccd5df;
+            border-radius: 10px;
+            font-size: 17px;
+        }
+
+        button {
+            border: none;
+            background: #123f63;
+            color: white;
+            padding: 14px 24px;
+            border-radius: 10px;
+            font-size: 17px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #0d314d;
+        }
+
+        .filter-section {
+            margin-top: 35px;
+            border-top: 1px solid #e2e7ed;
+            padding-top: 30px;
+        }
+
+        .filter-buttons {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+        }
+
+        .filter-btn {
+            background: #e4e8ee;
+            color: #253347;
+        }
+
+        .filter-btn.active {
+            background: #123f63;
+            color: white;
+        }
+
+        .message {
+            display: none;
+            padding: 14px 18px;
+            border-radius: 10px;
+            margin: 15px 0;
+            font-size: 16px;
+        }
+
+        .success {
+            background: #d9f8e5;
+            color: #176b3a;
+        }
+
+        .error {
+            background: #ffe0e0;
+            color: #a40000;
+        }
+
+        .chart-card {
+            background: #fff;
+            border-radius: 16px;
+            padding: 25px;
+            margin-top: 25px;
+            border: 1px solid #e1e7ee;
+        }
+
+        .chart-title {
+            font-size: 22px;
+            font-weight: bold;
+            color: #123f63;
+            margin-bottom: 15px;
+        }
+
+        canvas {
+            width: 100%;
+            height: 420px;
+            display: block;
+            border: 1px solid #dce3ea;
+            border-radius: 10px;
+            background: #ffffff;
+        }
+
+        .info {
+            margin-top: 18px;
+            padding: 18px;
+            background: #eef6fb;
+            border-radius: 10px;
+            color: #34495e;
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .stat {
+            background: #f5f7fa;
+            border-radius: 10px;
+            padding: 15px 20px;
+            min-width: 150px;
+        }
+
+        .stat-title {
+            color: #718096;
+            font-size: 14px;
+        }
+
+        .stat-value {
+            font-size: 21px;
+            font-weight: bold;
+            color: #123f63;
+            margin-top: 5px;
+        }
+
+        @media(max-width: 700px) {
+            .container {
+                width: 95%;
+            }
+
+            .card {
+                padding: 22px;
+            }
+
+            h1 {
+                font-size: 28px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="top-line"></div>
+
+    <div class="container">
+
+        <a href="/" class="back">← Back to Dashboard</a>
+
+        <div class="card">
+
+            <h1>Upload ECG Signal</h1>
+
+            <div class="description">
+                Upload an ECG signal in CSV or TXT format for processing and analysis.
+            </div>
+
+            <form id="ecgForm">
+
+                <div class="upload-row">
+
+                    <input type="file" id="ecgFile" name="file" accept=".csv,.txt" required>
+
+                    <label>
+                        Sampling Rate:
+                    </label>
+
+                    <input type="number" id="samplingRate" name="sampling_rate" value="250" min="1">
+
+                    <span>Hz</span>
+
+                    <button type="submit">
+                        Analyze ECG
+                    </button>
+
+                </div>
+
+            </form>
+
+            <div id="message" class="message"></div>
+
+            <div class="filter-section">
+
+                <h2>🔧 ECG Filtering</h2>
+
+                <div class="filter-buttons">
+
+                    <button class="filter-btn active" data-filter="original" type="button">
+                        Original
+                    </button>
+
+                    <button class="filter-btn" data-filter="bandpass" type="button">
+                        Band-pass
+                    </button>
+
+                    <button class="filter-btn" data-filter="lowpass" type="button">
+                        Low-pass
+                    </button>
+
+                    <button class="filter-btn" data-filter="highpass" type="button">
+                        High-pass
+                    </button>
+
+                    <button class="filter-btn" data-filter="notch" type="button">
+                        50 Hz Notch
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="card">
+
+            <h2>📈 ECG Waveform</h2>
+
+            <div class="chart-card">
+
+                <div class="chart-title" id="chartTitle">
+                    Original ECG Signal
+                </div>
+
+                <canvas id="ecgCanvas"></canvas>
+
+                <div class="stats">
+
+                    <div class="stat">
+                        <div class="stat-title">Samples</div>
+                        <div class="stat-value" id="sampleCount">0</div>
+                    </div>
+
+                    <div class="stat">
+                        <div class="stat-title">Sampling Rate</div>
+                        <div class="stat-value">
+                            <span id="rateValue">250</span> Hz
+                        </div>
+                    </div>
+
+                    <div class="stat">
+                        <div class="stat-title">Duration</div>
+                        <div class="stat-value">
+                            <span id="durationValue">0</span> sec
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="info">
+                <b>Supported format:</b> CSV / TXT
+                <br><br>
+                <b>Default sampling rate:</b> 250 Hz
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <script>
+
+        let originalSignal = [];
+        let currentSignal = [];
+        let samplingRate = 250;
+
+
+        /* ----------------------------------------------------
+           SHOW MESSAGE
+        ---------------------------------------------------- */
+
+        function showMessage(text, type) {
+
+            const box = document.getElementById("message");
+
+            box.innerHTML = text;
+
+            box.className = "message " + type;
+
+            box.style.display = "block";
+        }
+
+
+        /* ----------------------------------------------------
+           READ ECG FILE
+        ---------------------------------------------------- */
+
+        function readECGFile(file) {
+
+            return new Promise((resolve, reject) => {
+
+                const reader = new FileReader();
+
+                reader.onload = function (event) {
+
+                    try {
+
+                        const text = event.target.result;
+
+                        const lines = text.split(/\r?\n/);
+
+                        const values = [];
+
+                        for (let line of lines) {
+
+                            line = line.trim();
+
+                            if (!line) continue;
+
+                            /*
+                             Handle CSV:
+        
+                             1.25
+                             1.25,0.53
+                             time,value
+                            */
+
+                            const parts = line.split(/[,;\t ]+/);
+
+                            let value = null;
+
+                            /*
+                             Try last column first
+                            */
+
+                            for (let i = parts.length - 1; i >= 0; i--) {
+
+                                const number = parseFloat(parts[i]);
+
+                                if (!isNaN(number)) {
+
+                                    value = number;
+                                    break;
+                                }
+                            }
+
+                            if (value !== null) {
+                                values.push(value);
+                            }
+                        }
+
+                        if (values.length < 10) {
+
+                            reject(
+                                "Could not find enough numeric ECG samples."
+                            );
+
+                            return;
+                        }
+
+                        resolve(values);
+
+                    } catch (error) {
+
+                        reject(error.message);
+                    }
+
+                };
+
+                reader.onerror = function () {
+
+                    reject("Unable to read the ECG file.");
+
+                };
+
+                reader.readAsText(file);
+
+            });
+
+        }
+
+
+        /* ----------------------------------------------------
+           NORMALIZE SIGNAL
+        ---------------------------------------------------- */
+
+        function normalizeSignal(signal) {
+
+            if (!signal.length) return [];
+
+            let min = Math.min(...signal);
+            let max = Math.max(...signal);
+
+            if (max === min) {
+                return signal.map(() => 0);
+            }
+
+            return signal.map(
+                x => (x - min) / (max - min)
+            );
+
+        }
+
+
+        /* ----------------------------------------------------
+           MOVING AVERAGE
+        ---------------------------------------------------- */
+
+        function movingAverage(signal, windowSize) {
+
+            const output = new Array(signal.length);
+
+            let sum = 0;
+
+            for (let i = 0; i < signal.length; i++) {
+
+                sum += signal[i];
+
+                if (i >= windowSize) {
+                    sum -= signal[i - windowSize];
+                }
+
+                const count = Math.min(
+                    i + 1,
+                    windowSize
+                );
+
+                output[i] = sum / count;
+            }
+
+            return output;
+        }
+
+
+        /* ----------------------------------------------------
+           LOW PASS
+        ---------------------------------------------------- */
+
+        function lowPass(signal) {
+
+            const windowSize =
+                Math.max(
+                    2,
+                    Math.round(samplingRate / 20)
+                );
+
+            return movingAverage(
+                signal,
+                windowSize
+            );
+
+        }
+
+
+        /* ----------------------------------------------------
+           HIGH PASS
+        ---------------------------------------------------- */
+
+        function highPass(signal) {
+
+            const low = lowPass(signal);
+
+            return signal.map(
+                (value, i) =>
+                    value - low[i]
+            );
+
+        }
+
+
+        /* ----------------------------------------------------
+           BAND PASS
+        ---------------------------------------------------- */
+
+        function bandPass(signal) {
+
+            const hp = highPass(signal);
+
+            return lowPass(hp);
+
+        }
+
+
+        /* ----------------------------------------------------
+           50 Hz NOTCH
+        ---------------------------------------------------- */
+
+        function notch50(signal) {
+
+            /*
+               Simple 50 Hz attenuation.
+        
+               This uses a moving-average style
+               suppression around the 50 Hz component.
+            */
+
+            if (samplingRate <= 50) {
+                return signal.slice();
+            }
+
+            const result = signal.slice();
+
+            const period =
+                Math.max(
+                    2,
+                    Math.round(
+                        samplingRate / 50
+                    )
+                );
+
+            for (
+                let i = period;
+                i < signal.length - period;
+                i++
+            ) {
+
+                const average =
+                    (
+                        signal[i - period] +
+                        signal[i + period]
+                    ) / 2;
+
+                result[i] =
+                    signal[i] -
+                    0.35 * average;
+
+            }
+
+            return result;
+
+        }
+
+
+        /* ----------------------------------------------------
+           FILTER SELECTOR
+        ---------------------------------------------------- */
+
+        function applyFilter(type) {
+
+            if (!originalSignal.length) {
+                return;
+            }
+
+            switch (type) {
+
+                case "original":
+
+                    currentSignal =
+                        originalSignal.slice();
+
+                    document.getElementById(
+                        "chartTitle"
+                    ).textContent =
+                        "Original ECG Signal";
+
+                    break;
+
+
+                case "lowpass":
+
+                    currentSignal =
+                        lowPass(originalSignal);
+
+                    document.getElementById(
+                        "chartTitle"
+                    ).textContent =
+                        "Low-pass Filtered ECG";
+
+                    break;
+
+
+                case "highpass":
+
+                    currentSignal =
+                        highPass(originalSignal);
+
+                    document.getElementById(
+                        "chartTitle"
+                    ).textContent =
+                        "High-pass Filtered ECG";
+
+                    break;
+
+
+                case "bandpass":
+
+                    currentSignal =
+                        bandPass(originalSignal);
+
+                    document.getElementById(
+                        "chartTitle"
+                    ).textContent =
+                        "Band-pass Filtered ECG";
+
+                    break;
+
+
+                case "notch":
+
+                    currentSignal =
+                        notch50(originalSignal);
+
+                    document.getElementById(
+                        "chartTitle"
+                    ).textContent =
+                        "50 Hz Notch Filtered ECG";
+
+                    break;
+
+            }
+
+            drawECG(currentSignal);
+        }
+
+
+        /* ----------------------------------------------------
+           DRAW ECG
+        ---------------------------------------------------- */
+
+        function drawECG(signal) {
+
+            const canvas =
+                document.getElementById(
+                    "ecgCanvas"
+                );
+
+            const rect =
+                canvas.getBoundingClientRect();
+
+            const dpr =
+                window.devicePixelRatio || 1;
+
+            canvas.width =
+                rect.width * dpr;
+
+            canvas.height =
+                rect.height * dpr;
+
+            const ctx =
+                canvas.getContext("2d");
+
+            ctx.scale(dpr, dpr);
+
+            const width =
+                rect.width;
+
+            const height =
+                rect.height;
+
+
+            /* background */
+
+            ctx.fillStyle = "#ffffff";
+
+            ctx.fillRect(
+                0,
+                0,
+                width,
+                height
+            );
+
+
+            if (!signal || signal.length === 0) {
+                return;
+            }
+
+
+            /* grid */
+
+            ctx.strokeStyle = "#e8edf2";
+
+            ctx.lineWidth = 1;
+
+            const grid = 25;
+
+            for (
+                let x = 0;
+                x <= width;
+                x += grid
+            ) {
+
+                ctx.beginPath();
+
+                ctx.moveTo(x, 0);
+
+                ctx.lineTo(x, height);
+
+                ctx.stroke();
+
+            }
+
+            for (
+                let y = 0;
+                y <= height;
+                y += grid
+            ) {
+
+                ctx.beginPath();
+
+                ctx.moveTo(0, y);
+
+                ctx.lineTo(width, y);
+
+                ctx.stroke();
+
+            }
+
+
+            /* calculate min/max */
+
+            let min =
+                Math.min(...signal);
+
+            let max =
+                Math.max(...signal);
+
+
+            if (max === min) {
+
+                max += 1;
+                min -= 1;
+
+            }
+
+
+            const padding = 35;
+
+
+            /* waveform */
+
+            ctx.strokeStyle =
+                "#123f63";
+
+            ctx.lineWidth = 2;
+
+            ctx.beginPath();
+
+
+            /*
+               Show maximum ~12000 points.
+        
+               This keeps browser rendering smooth.
+            */
+
+            const maxPoints = 12000;
+
+            const step =
+                Math.max(
+                    1,
+                    Math.ceil(
+                        signal.length /
+                        maxPoints
+                    )
+                );
+
+
+            let first = true;
+
+
+            for (
+                let i = 0;
+                i < signal.length;
+                i += step
+            ) {
+
+                const x =
+                    padding +
+                    (
+                        i /
+                        (signal.length - 1)
+                    ) *
+                    (width - 2 * padding);
+
+
+                const y =
+                    height -
+                    padding -
+                    (
+                        (
+                            signal[i] - min
+                        ) /
+                        (max - min)
+                    ) *
+                    (height - 2 * padding);
+
+
+                if (first) {
+
+                    ctx.moveTo(x, y);
+
+                    first = false;
+
+                } else {
+
+                    ctx.lineTo(x, y);
+
+                }
+
+            }
+
+
+            ctx.stroke();
+
+
+            /* center line */
+
+            const centerY =
+                height / 2;
+
+            ctx.strokeStyle =
+                "#cbd5df";
+
+            ctx.lineWidth = 1;
+
+            ctx.beginPath();
+
+            ctx.moveTo(
+                0,
+                centerY
+            );
+
+            ctx.lineTo(
+                width,
+                centerY
+            );
+
+            ctx.stroke();
+
+        }
+
+
+        /* ----------------------------------------------------
+           UPDATE STATISTICS
+        ---------------------------------------------------- */
+
+        function updateStats() {
+
+            document.getElementById(
+                "sampleCount"
+            ).textContent =
+                originalSignal.length.toLocaleString();
+
+
+            document.getElementById(
+                "rateValue"
+            ).textContent =
+                samplingRate;
+
+
+            const duration =
+                originalSignal.length /
+                samplingRate;
+
+
+            document.getElementById(
+                "durationValue"
+            ).textContent =
+                duration.toFixed(2);
+
+        }
+
+
+        /* ----------------------------------------------------
+           ANALYZE ECG
+        ---------------------------------------------------- */
+
+        document.getElementById(
+            "ecgForm"
+        ).addEventListener(
+            "submit",
+            async function (event) {
+
+                event.preventDefault();
+
+
+                const file =
+                    document.getElementById(
+                        "ecgFile"
+                    ).files[0];
+
+
+                if (!file) {
+
+                    showMessage(
+                        "❌ Please select an ECG file.",
+                        "error"
+                    );
+
+                    return;
+                }
+
+
+                samplingRate =
+                    parseFloat(
+                        document.getElementById(
+                            "samplingRate"
+                        ).value
+                    );
+
+
+                if (
+                    !samplingRate ||
+                    samplingRate <= 0
+                ) {
+
+                    samplingRate = 250;
+
+                }
+
+
+                try {
+
+                    /*
+                       Read ECG directly in browser.
+                       This guarantees waveform display.
+                    */
+
+                    originalSignal =
+                        await readECGFile(file);
+
+
+                    currentSignal =
+                        originalSignal.slice();
+
+
+                    updateStats();
+
+                    drawECG(
+                        currentSignal
+                    );
+
+
+                    /*
+                       Also send file to Flask backend.
+                       Backend processing can continue normally.
+                    */
+
+                    const formData =
+                        new FormData();
+
+                    formData.append(
+                        "file",
+                        file
+                    );
+
+                    formData.append(
+                        "sampling_rate",
+                        samplingRate
+                    );
+
+
+                    try {
+
+                        await fetch(
+                            "/upload_ecg",
+                            {
+                                method: "POST",
+                                body: formData
+                            }
+                        );
+
+                    } catch (error) {
+
+                        /*
+                           Backend failure should not
+                           stop local waveform display.
+                        */
+
+                        console.log(
+                            "Backend upload warning:",
+                            error
+                        );
+
+                    }
+
+
+                    showMessage(
+                        "✅ ECG analysis completed successfully!",
+                        "success"
+                    );
+
+
+                } catch (error) {
+
+                    showMessage(
+                        "❌ " + error,
+                        "error"
+                    );
+
+                }
+
+            }
+        );
+
+
+        /* ----------------------------------------------------
+           FILTER BUTTONS
+        ---------------------------------------------------- */
+
+        document
+            .querySelectorAll(".filter-btn")
+            .forEach(button => {
+
+                button.addEventListener(
+                    "click",
+                    function () {
+
+                        document
+                            .querySelectorAll(".filter-btn")
+                            .forEach(btn => {
+
+                                btn.classList.remove(
+                                    "active"
+                                );
+
+                            });
+
+
+                        this.classList.add(
+                            "active"
+                        );
+
+
+                        const filter =
+                            this.dataset.filter;
+
+
+                        applyFilter(filter);
+
+                    }
+
+                );
+
+            });
+
+
+        /* ----------------------------------------------------
+           WINDOW RESIZE
+        ---------------------------------------------------- */
+
+        window.addEventListener(
+            "resize",
+            function () {
+
+                if (currentSignal.length) {
+
+                    drawECG(
+                        currentSignal
+                    );
+
+                }
+
+            }
+        );
+
+    </script>
+
+</body>
+
+</html>

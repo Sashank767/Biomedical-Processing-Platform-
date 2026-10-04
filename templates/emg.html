@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>EMG Analysis</title>
+
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f7fb;
+            color: #1f2937;
+        }
+
+        header {
+            background: #123b5d;
+            color: white;
+            padding: 25px 50px;
+        }
+
+        header h1 {
+            font-size: 30px;
+        }
+
+        header p {
+            margin-top: 7px;
+            opacity: 0.85;
+        }
+
+        .container {
+            max-width: 1250px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 14px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        }
+
+        h2 {
+            margin-bottom: 18px;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+        }
+
+        input,
+        select,
+        button {
+            padding: 11px 14px;
+            border-radius: 7px;
+            border: 1px solid #d1d5db;
+            font-size: 14px;
+        }
+
+        button {
+            background: #123b5d;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #0d2d46;
+        }
+
+        .filter-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .filter-buttons button {
+            background: #e5e7eb;
+            color: #1f2937;
+        }
+
+        .filter-buttons button.active {
+            background: #123b5d;
+            color: white;
+        }
+
+        .message {
+            margin-top: 15px;
+            padding: 13px;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .info {
+            background: #eef6fb;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            line-height: 1.6;
+            font-size: 14px;
+        }
+
+        .plot {
+            width: 100%;
+            min-height: 450px;
+        }
+
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+        }
+
+        .feature {
+            background: #f8fafc;
+            border-radius: 10px;
+            padding: 18px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .feature-title {
+            font-size: 13px;
+            color: #64748b;
+            margin-bottom: 8px;
+        }
+
+        .feature-value {
+            font-size: 21px;
+            font-weight: bold;
+            color: #123b5d;
+        }
+
+        .download-btn {
+            margin-top: 15px;
+            display: inline-block;
+            text-decoration: none;
+            background: #123b5d;
+            color: white;
+            padding: 12px 18px;
+            border-radius: 7px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            background: #123b5d;
+            color: white;
+            margin-top: 40px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>💪 EMG Signal Analysis</h1>
+        <p>Electromyography Signal Processing Platform</p>
+    </header>
+
+    <div class="container">
+
+        <!-- UPLOAD -->
+        <div class="card">
+
+            <h2>📁 Upload EMG Signal</h2>
+
+            <div class="controls">
+
+                <input type="file" id="emgFile" accept=".txt,.csv">
+
+                <label>
+                    Sampling Rate:
+                    <input type="number" id="samplingRate" value="1000" min="10">
+                    Hz
+                </label>
+
+                <label>
+                    Channel:
+                    <select id="channel">
+                        <option value="1">Channel 1</option>
+                        <option value="2">Channel 2</option>
+                        <option value="3">Channel 3</option>
+                        <option value="4">Channel 4</option>
+                        <option value="5">Channel 5</option>
+                        <option value="6">Channel 6</option>
+                        <option value="7">Channel 7</option>
+                        <option value="8">Channel 8</option>
+                    </select>
+                </label>
+
+                <button onclick="analyzeEMG()">
+                    Analyze EMG
+                </button>
+
+            </div>
+
+            <div class="info">
+                <b>Dataset format:</b>
+                Time + 8 EMG channels + Class
+                <br>
+                Select an EMG channel from the dropdown above.
+            </div>
+
+            <div id="message" class="message"></div>
+
+        </div>
+
+
+        <!-- FILTERING -->
+        <div class="card">
+
+            <h2>🔧 EMG Filtering</h2>
+
+            <div class="filter-buttons">
+
+                <button class="active" onclick="changeFilter('band-pass', this)">
+                    Band-pass
+                </button>
+
+                <button onclick="changeFilter('low-pass', this)">
+                    Low-pass
+                </button>
+
+                <button onclick="changeFilter('high-pass', this)">
+                    High-pass
+                </button>
+
+            </div>
+
+        </div>
+
+
+        <!-- WAVEFORM -->
+        <div class="card">
+
+            <h2>📈 EMG Waveform</h2>
+
+            <div id="waveform" class="plot">
+
+                <p>
+                    Upload an EMG file and click
+                    <b>Analyze EMG</b>.
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <!-- ENVELOPE -->
+        <div class="card">
+
+            <h2>📊 EMG Rectification & Envelope</h2>
+
+            <div id="envelope" class="plot">
+
+                <p>
+                    EMG envelope will appear after analysis.
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <!-- FFT -->
+        <div class="card">
+
+            <h2>📊 Frequency Domain Analysis</h2>
+
+            <div class="info">
+                <b>FFT — Fast Fourier Transform</b>
+                <br>
+                FFT converts the EMG signal from the time domain
+                into the frequency domain.
+                <br>
+                It helps identify the frequency components present
+                in the muscle signal.
+            </div>
+
+            <div id="fft" class="plot">
+
+                <p>
+                    Frequency spectrum will appear after EMG analysis.
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <!-- FEATURES -->
+        <div class="card">
+
+            <h2>🧬 EMG Feature Extraction</h2>
+
+            <div class="features">
+
+                <div class="feature">
+                    <div class="feature-title">
+                        Sampling Rate
+                    </div>
+                    <div class="feature-value" id="fSampling">
+                        --
+                    </div>
+                </div>
+
+                <div class="feature">
+                    <div class="feature-title">
+                        Signal Samples
+                    </div>
+                    <div class="feature-value" id="fSamples">
+                        --
+                    </div>
+                </div>
+
+                <div class="feature">
+                    <div class="feature-title">
+                        Signal Duration
+                    </div>
+                    <div class="feature-value" id="fDuration">
+                        --
+                    </div>
+                </div>
+
+                <div class="feature">
+                    <div class="feature-title">
+                        RMS
+                    </div>
+                    <div class="feature-value" id="fRMS">
+                        --
+                    </div>
+                </div>
+
+                <div class="feature">
+                    <div class="feature-title">
+                        Mean Absolute Value
+                    </div>
+                    <div class="feature-value" id="fMAV">
+                        --
+                    </div>
+                </div>
+
+                <div class="feature">
+                    <div class="feature-title">
+                        Peak Amplitude
+                    </div>
+                    <div class="feature-value" id="fPeak">
+                        --
+                    </div>
+                </div>
+
+                <div class="feature">
+                    <div class="feature-title">
+                        Maximum
+                    </div>
+                    <div class="feature-value" id="fMaximum">
+                        --
+                    </div>
+                </div>
+
+                <div class="feature">
+                    <div class="feature-title">
+                        Minimum
+                    </div>
+                    <div class="feature-value" id="fMinimum">
+                        --
+                    </div>
+                </div>
+
+                <div class="feature">
+                    <div class="feature-title">
+                        Mean
+                    </div>
+                    <div class="feature-value" id="fMean">
+                        --
+                    </div>
+                </div>
+
+                <div class="feature">
+                    <div class="feature-title">
+                        Standard Deviation
+                    </div>
+                    <div class="feature-value" id="fSTD">
+                        --
+                    </div>
+                </div>
+
+                <div class="feature">
+                    <div class="feature-title">
+                        Dominant Frequency
+                    </div>
+                    <div class="feature-value" id="fFrequency">
+                        --
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- REPORT -->
+        <div class="card">
+
+            <h2>📄 EMG Analysis Report</h2>
+
+            <p>
+                Generate a PDF containing the processed EMG
+                signal and extracted features.
+            </p>
+
+            <a id="reportButton" class="download-btn" href="/generate_emg_report" target="_blank">
+                Generate EMG PDF Report
+            </a>
+
+        </div>
+
+    </div>
+
+
+    <footer>
+        Biomedical Engineering Project |
+        EMG Signal Processing
+    </footer>
+
+
+    <script>
+
+        let currentFilter = "band-pass";
+
+
+        // ---------------------------------------------------------
+        // MESSAGE
+        // ---------------------------------------------------------
+
+        function showMessage(text, type) {
+
+            const box = document.getElementById("message");
+
+            box.innerText = text;
+
+            box.className = "message " + type;
+
+            box.style.display = "block";
+        }
+
+
+        // ---------------------------------------------------------
+        // FILTER
+        // ---------------------------------------------------------
+
+        function changeFilter(filter, button) {
+
+            currentFilter = filter;
+
+            document
+                .querySelectorAll(".filter-buttons button")
+                .forEach(btn => {
+                    btn.classList.remove("active");
+                });
+
+            button.classList.add("active");
+        }
+
+
+        // ---------------------------------------------------------
+        // SAFE NUMBER
+        // ---------------------------------------------------------
+
+        function safeNumber(value, digits = 4) {
+
+            const n = Number(value);
+
+            if (!Number.isFinite(n)) {
+                return "--";
+            }
+
+            return n.toFixed(digits);
+        }
+
+
+        // ---------------------------------------------------------
+        // ANALYZE EMG
+        // ---------------------------------------------------------
+
+        async function analyzeEMG() {
+
+            const fileInput =
+                document.getElementById("emgFile");
+
+            const file =
+                fileInput.files[0];
+
+            if (!file) {
+
+                showMessage(
+                    "Please select an EMG file first.",
+                    "error"
+                );
+
+                return;
+            }
+
+
+            const samplingRate =
+                document.getElementById("samplingRate").value;
+
+            const channel =
+                document.getElementById("channel").value;
+
+
+            const formData = new FormData();
+
+            formData.append(
+                "file",
+                file
+            );
+
+            formData.append(
+                "sampling_rate",
+                samplingRate
+            );
+
+            formData.append(
+                "filter_type",
+                currentFilter
+            );
+
+            formData.append(
+                "filter",
+                currentFilter
+            );
+
+            formData.append(
+                "method",
+                currentFilter
+            );
+
+            formData.append(
+                "channel",
+                channel
+            );
+
+
+            showMessage(
+                "Processing EMG signal...",
+                "success"
+            );
+
+
+            try {
+
+                const response =
+                    await fetch(
+                        "/upload_emg",
+                        {
+                            method: "POST",
+                            body: formData
+                        }
+                    );
+
+
+                /*
+                 * IMPORTANT:
+                 * Read JSON only after checking response.
+                 */
+
+                let data;
+
+                try {
+
+                    data = await response.json();
+
+                } catch (jsonError) {
+
+                    throw new Error(
+                        "Server did not return valid JSON."
+                    );
+                }
+
+
+                if (!response.ok || !data.success) {
+
+                    throw new Error(
+                        data.error ||
+                        "EMG processing failed."
+                    );
+                }
+
+
+                // -------------------------------------------------
+                // GET DATA FROM CURRENT BACKEND
+                // -------------------------------------------------
+
+                const time =
+                    Array.isArray(data.time)
+                        ? data.time
+                        : [];
+
+                const signal =
+                    Array.isArray(data.filtered_signal)
+                        ? data.filtered_signal
+                        : (
+                            Array.isArray(data.signal)
+                                ? data.signal
+                                : []
+                        );
+
+                const rectified =
+                    Array.isArray(data.rectified_signal)
+                        ? data.rectified_signal
+                        : [];
+
+                const envelope =
+                    Array.isArray(data.envelope)
+                        ? data.envelope
+                        : [];
+
+                const frequency =
+                    Array.isArray(data.frequency)
+                        ? data.frequency
+                        : [];
+
+                const fft =
+                    Array.isArray(data.fft)
+                        ? data.fft
+                        : [];
+
+
+                // -------------------------------------------------
+                // CHECK DATA
+                // -------------------------------------------------
+
+                if (
+                    signal.length === 0 ||
+                    time.length === 0
+                ) {
+
+                    throw new Error(
+                        "No EMG waveform data was returned by the server."
+                    );
+                }
+
+
+                // -------------------------------------------------
+                // WAVEFORM
+                // -------------------------------------------------
+
+                Plotly.newPlot(
+                    "waveform",
+
+                    [
+                        {
+                            x: time,
+                            y: signal,
+                            mode: "lines",
+                            name: "Filtered EMG",
+                            line: {
+                                width: 1.2
+                            }
+                        }
+                    ],
+
+                    {
+                        title:
+                            "EMG Waveform - " +
+                            currentFilter,
+
+                        xaxis: {
+                            title: "Time (seconds)"
+                        },
+
+                        yaxis: {
+                            title: "Amplitude"
+                        },
+
+                        template: "plotly_white",
+
+                        margin: {
+                            l: 60,
+                            r: 30,
+                            t: 60,
+                            b: 60
+                        }
+                    },
+
+                    {
+                        responsive: true
+                    }
+                );
+
+
+                // -------------------------------------------------
+                // RECTIFICATION + ENVELOPE
+                // -------------------------------------------------
+
+                if (
+                    rectified.length > 0 &&
+                    envelope.length > 0
+                ) {
+
+                    Plotly.newPlot(
+                        "envelope",
+
+                        [
+                            {
+                                x: time,
+                                y: rectified,
+                                mode: "lines",
+                                name: "Rectified EMG"
+                            },
+
+                            {
+                                x: time,
+                                y: envelope,
+                                mode: "lines",
+                                name: "EMG Envelope"
+                            }
+                        ],
+
+                        {
+                            title:
+                                "EMG Rectification & Activity Envelope",
+
+                            xaxis: {
+                                title: "Time (seconds)"
+                            },
+
+                            yaxis: {
+                                title: "Amplitude"
+                            },
+
+                            template: "plotly_white",
+
+                            margin: {
+                                l: 60,
+                                r: 30,
+                                t: 60,
+                                b: 60
+                            }
+                        },
+
+                        {
+                            responsive: true
+                        }
+                    );
+
+                }
+
+
+                // -------------------------------------------------
+                // FFT
+                // -------------------------------------------------
+
+                if (
+                    frequency.length > 0 &&
+                    fft.length > 0
+                ) {
+
+                    Plotly.newPlot(
+                        "fft",
+
+                        [
+                            {
+                                x: frequency,
+                                y: fft,
+                                mode: "lines",
+                                name: "FFT Spectrum"
+                            }
+                        ],
+
+                        {
+                            title:
+                                "EMG Frequency Spectrum",
+
+                            xaxis: {
+                                title: "Frequency (Hz)"
+                            },
+
+                            yaxis: {
+                                title: "Magnitude"
+                            },
+
+                            template: "plotly_white",
+
+                            margin: {
+                                l: 60,
+                                r: 30,
+                                t: 60,
+                                b: 60
+                            }
+                        },
+
+                        {
+                            responsive: true
+                        }
+                    );
+
+                }
+
+
+                // -------------------------------------------------
+                // FEATURES
+                // -------------------------------------------------
+
+                const features =
+                    data.features || {};
+
+
+                document.getElementById(
+                    "fSampling"
+                ).innerText =
+                    safeNumber(data.sampling_rate, 0) +
+                    " Hz";
+
+
+                document.getElementById(
+                    "fSamples"
+                ).innerText =
+                    data.samples ?? "--";
+
+
+                document.getElementById(
+                    "fDuration"
+                ).innerText =
+                    safeNumber(
+                        features.duration,
+                        3
+                    ) + " sec";
+
+
+                document.getElementById(
+                    "fRMS"
+                ).innerText =
+                    safeNumber(
+                        features.rms,
+                        4
+                    );
+
+
+                document.getElementById(
+                    "fMAV"
+                ).innerText =
+                    safeNumber(
+                        features.mean_absolute_value,
+                        4
+                    );
+
+
+                // -------------------------------------------------
+                // PEAK / MAX / MIN / MEAN / STD
+                // -------------------------------------------------
+
+                let peak = 0;
+
+                for (
+                    let i = 0;
+                    i < signal.length;
+                    i++
+                ) {
+
+                    const value =
+                        Math.abs(
+                            Number(signal[i])
+                        );
+
+                    if (
+                        Number.isFinite(value) &&
+                        value > peak
+                    ) {
+                        peak = value;
+                    }
+                }
+
+
+                document.getElementById(
+                    "fPeak"
+                ).innerText =
+                    safeNumber(
+                        peak,
+                        4
+                    );
+
+
+                document.getElementById(
+                    "fMaximum"
+                ).innerText =
+                    safeNumber(
+                        features.maximum,
+                        4
+                    );
+
+
+                document.getElementById(
+                    "fMinimum"
+                ).innerText =
+                    safeNumber(
+                        features.minimum,
+                        4
+                    );
+
+
+                document.getElementById(
+                    "fMean"
+                ).innerText =
+                    safeNumber(
+                        features.mean,
+                        4
+                    );
+
+
+                document.getElementById(
+                    "fSTD"
+                ).innerText =
+                    safeNumber(
+                        features.std,
+                        4
+                    );
+
+
+                // -------------------------------------------------
+                // DOMINANT FREQUENCY
+                // -------------------------------------------------
+
+                let dominantFrequency = 0;
+                let maximumMagnitude = -Infinity;
+
+
+                for (
+                    let i = 0;
+                    i < frequency.length &&
+                    i < fft.length;
+                    i++
+                ) {
+
+                    const f =
+                        Number(frequency[i]);
+
+                    const magnitude =
+                        Number(fft[i]);
+
+
+                    if (
+                        Number.isFinite(f) &&
+                        Number.isFinite(magnitude)
+                    ) {
+
+                        /*
+                         * Ignore DC component.
+                         */
+
+                        if (
+                            f > 0 &&
+                            magnitude > maximumMagnitude
+                        ) {
+
+                            maximumMagnitude =
+                                magnitude;
+
+                            dominantFrequency =
+                                f;
+                        }
+                    }
+                }
+
+
+                document.getElementById(
+                    "fFrequency"
+                ).innerText =
+                    safeNumber(
+                        dominantFrequency,
+                        3
+                    ) + " Hz";
+
+
+                // -------------------------------------------------
+                // SUCCESS
+                // -------------------------------------------------
+
+                showMessage(
+                    "✅ EMG analysis completed successfully.",
+                    "success"
+                );
+
+            }
+
+            catch (error) {
+
+                console.error(
+                    "EMG ERROR:",
+                    error
+                );
+
+                showMessage(
+                    "Something went wrong: " +
+                    error.message,
+                    "error"
+                );
+            }
+        }
+
+    </script>
+
+</body>
+
+</html>

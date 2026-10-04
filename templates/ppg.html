@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>PPG Signal Analysis</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f7fb;
+            color: #1f2937;
+        }
+
+        header {
+            background: #123b5d;
+            color: white;
+            padding: 25px 45px;
+        }
+
+        header h1 {
+            font-size: 28px;
+        }
+
+        header p {
+            margin-top: 7px;
+            opacity: 0.85;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 14px;
+            padding: 25px;
+            margin-bottom: 22px;
+            border: 1px solid #e5e7eb;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.07);
+        }
+
+        h2 {
+            margin-bottom: 18px;
+            color: #123b5d;
+        }
+
+        input[type="file"] {
+            margin: 10px 0;
+        }
+
+        button {
+            background: #123b5d;
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 5px;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        .buttons {
+            margin-top: 15px;
+        }
+
+        #status {
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(
+                auto-fit,
+                minmax(180px, 1fr)
+            );
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .result {
+            background: #f8fafc;
+            border-radius: 10px;
+            padding: 18px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .result strong {
+            display: block;
+            font-size: 13px;
+            color: #64748b;
+            margin-bottom: 8px;
+        }
+
+        .result span {
+            font-size: 22px;
+            font-weight: bold;
+            color: #123b5d;
+        }
+
+        .waveform {
+            width: 100%;
+            min-height: 350px;
+            border: 1px solid #dbe3ec;
+            border-radius: 10px;
+            margin-top: 20px;
+            background: white;
+        }
+
+        canvas {
+            width: 100%;
+            height: 350px;
+            display: block;
+        }
+
+        .back {
+            display: inline-block;
+            margin-bottom: 20px;
+            text-decoration: none;
+            color: #123b5d;
+            font-weight: bold;
+        }
+
+        footer {
+            text-align: center;
+            background: #123b5d;
+            color: white;
+            padding: 22px;
+            margin-top: 40px;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>🩸 PPG Signal Analysis</h1>
+    <p>Photoplethysmography Signal Processing & Heart Rate Analysis</p>
+</header>
+
+<div class="container">
+
+    <a href="/" class="back">
+        ← Back to Dashboard
+    </a>
+
+    <div class="card">
+
+        <h2>Upload PPG Signal</h2>
+
+        <input
+            type="file"
+            id="ppgFile"
+            accept=".csv,.txt,.dat"
+        >
+
+        <div class="buttons">
+
+            <button onclick="uploadPPG()">
+                Upload & Analyze
+            </button>
+
+            <button onclick="processPPG('filter')">
+                Filter Signal
+            </button>
+
+            <button onclick="processPPG('peaks')">
+                Detect Peaks
+            </button>
+
+        </div>
+
+        <div id="status">
+            Select a PPG signal file.
+        </div>
+
+    </div>
+
+
+    <div class="card">
+
+        <h2>PPG Waveform</h2>
+
+        <div class="waveform">
+            <canvas id="ppgCanvas"></canvas>
+        </div>
+
+    </div>
+
+
+    <div class="card">
+
+        <h2>Analysis Results</h2>
+
+        <div class="result-grid">
+
+            <div class="result">
+                <strong>Heart Rate</strong>
+                <span id="heartRate">-- BPM</span>
+            </div>
+
+            <div class="result">
+                <strong>Sampling Rate</strong>
+                <span id="samplingRate">-- Hz</span>
+            </div>
+
+            <div class="result">
+                <strong>Signal Minimum</strong>
+                <span id="minimum">--</span>
+            </div>
+
+            <div class="result">
+                <strong>Signal Maximum</strong>
+                <span id="maximum">--</span>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<footer>
+    Biomedical Processing Platform |
+    PPG Signal Analysis
+</footer>
+
+
+<script>
+
+let currentSignal = [];
+
+
+function drawWaveform(signal) {
+
+    const canvas =
+        document.getElementById("ppgCanvas");
+
+    const ctx =
+        canvas.getContext("2d");
+
+    canvas.width =
+        canvas.clientWidth * window.devicePixelRatio;
+
+    canvas.height =
+        350 * window.devicePixelRatio;
+
+    ctx.scale(
+        window.devicePixelRatio,
+        window.devicePixelRatio
+    );
+
+    const width = canvas.clientWidth;
+    const height = 350;
+
+    ctx.clearRect(
+        0,
+        0,
+        width,
+        height
+    );
+
+    if (!signal || signal.length === 0) {
+        return;
+    }
+
+    let min =
+        Math.min(...signal);
+
+    let max =
+        Math.max(...signal);
+
+    if (max === min) {
+        max = min + 1;
+    }
+
+    ctx.beginPath();
+
+    for (
+        let i = 0;
+        i < signal.length;
+        i++
+    ) {
+
+        const x =
+            (i / (signal.length - 1)) *
+            width;
+
+        const y =
+            height -
+            (
+                (signal[i] - min) /
+                (max - min)
+            ) *
+            (height - 30) -
+            15;
+
+        if (i === 0) {
+            ctx.moveTo(x, y);
+        } else {
+            ctx.lineTo(x, y);
+        }
+    }
+
+    ctx.strokeStyle = "#123b5d";
+    ctx.lineWidth = 1.5;
+
+    ctx.stroke();
+}
+
+
+async function uploadPPG() {
+
+    const fileInput =
+        document.getElementById("ppgFile");
+
+    if (!fileInput.files.length) {
+
+        document.getElementById("status").innerText =
+            "Please select a PPG file.";
+
+        return;
+    }
+
+    const formData =
+        new FormData();
+
+    formData.append(
+        "file",
+        fileInput.files[0]
+    );
+
+    document.getElementById("status").innerText =
+        "Uploading and analyzing PPG...";
+
+    try {
+
+        const response =
+            await fetch(
+                "/upload_ppg",
+                {
+                    method: "POST",
+                    body: formData
+                }
+            );
+
+        const data =
+            await response.json();
+
+        if (!data.success) {
+
+            document.getElementById("status").innerText =
+                data.error || "PPG processing failed.";
+
+            return;
+        }
+
+        currentSignal =
+            data.signal || [];
+
+        drawWaveform(
+            currentSignal
+        );
+
+        document.getElementById("heartRate").innerText =
+            data.heart_rate !== undefined
+                ? data.heart_rate + " BPM"
+                : "-- BPM";
+
+        document.getElementById("samplingRate").innerText =
+            data.sampling_rate !== undefined
+                ? data.sampling_rate + " Hz"
+                : "-- Hz";
+
+        document.getElementById("minimum").innerText =
+            data.minimum !== undefined
+                ? data.minimum
+                : "--";
+
+        document.getElementById("maximum").innerText =
+            data.maximum !== undefined
+                ? data.maximum
+                : "--";
+
+        document.getElementById("status").innerText =
+            "PPG signal processed successfully.";
+
+    } catch (error) {
+
+        document.getElementById("status").innerText =
+            "Error connecting to PPG server.";
+    }
+}
+
+
+async function processPPG(method) {
+
+    const fileInput =
+        document.getElementById("ppgFile");
+
+    if (!fileInput.files.length) {
+
+        document.getElementById("status").innerText =
+            "Please select a PPG file first.";
+
+        return;
+    }
+
+    const formData =
+        new FormData();
+
+    formData.append(
+        "file",
+        fileInput.files[0]
+    );
+
+    formData.append(
+        "method",
+        method
+    );
+
+    document.getElementById("status").innerText =
+        "Processing PPG signal...";
+
+    try {
+
+        const response =
+            await fetch(
+                "/process_ppg",
+                {
+                    method: "POST",
+                    body: formData
+                }
+            );
+
+        const data =
+            await response.json();
+
+        if (!data.success) {
+
+            document.getElementById("status").innerText =
+                data.error || "Processing failed.";
+
+            return;
+        }
+
+        currentSignal =
+            data.signal || [];
+
+        drawWaveform(
+            currentSignal
+        );
+
+        if (data.heart_rate !== undefined) {
+
+            document.getElementById("heartRate").innerText =
+                data.heart_rate + " BPM";
+        }
+
+        document.getElementById("status").innerText =
+            "PPG " + method + " completed.";
+
+    } catch (error) {
+
+        document.getElementById("status").innerText =
+            "Error connecting to PPG server.";
+    }
+}
+
+</script>
+
+</body>
+</html>

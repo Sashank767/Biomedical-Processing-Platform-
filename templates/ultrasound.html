@@ -1,0 +1,1862 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>
+        Ultrasound Analysis | Biomedical Processing Platform
+    </title>
+
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+
+        body {
+
+            font-family:
+                Arial,
+                Helvetica,
+                sans-serif;
+
+            background: #f3f7fb;
+
+            color: #183247;
+
+        }
+
+
+        /* ================= HEADER ================= */
+
+        header {
+
+            background: #123b5d;
+
+            color: white;
+
+            padding: 18px 32px;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: space-between;
+
+            box-shadow:
+                0 2px 10px rgba(0, 0, 0, 0.12);
+
+        }
+
+
+        .brand {
+
+            display: flex;
+
+            align-items: center;
+
+            gap: 12px;
+
+        }
+
+
+        .brand-icon {
+
+            width: 44px;
+
+            height: 44px;
+
+            border-radius: 10px;
+
+            background: #1d6fa5;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            font-size: 24px;
+
+        }
+
+
+        .brand h1 {
+
+            font-size: 20px;
+
+        }
+
+
+        .brand p {
+
+            font-size: 12px;
+
+            opacity: 0.8;
+
+            margin-top: 3px;
+
+        }
+
+
+        .back {
+
+            color: white;
+
+            text-decoration: none;
+
+            background:
+                rgba(255, 255, 255, 0.12);
+
+            padding: 9px 14px;
+
+            border-radius: 8px;
+
+            font-size: 13px;
+
+        }
+
+
+        /* ================= CONTAINER ================= */
+
+        .container {
+
+            max-width: 1400px;
+
+            margin: 25px auto;
+
+            padding: 0 22px;
+
+        }
+
+
+        /* ================= PAGE TITLE ================= */
+
+        .page-title {
+
+            background: white;
+
+            border: 1px solid #dce7ef;
+
+            border-left:
+                5px solid #1d6fa5;
+
+            border-radius: 12px;
+
+            padding: 20px 22px;
+
+            margin-bottom: 18px;
+
+        }
+
+
+        .page-title h2 {
+
+            font-size: 25px;
+
+            color: #123b5d;
+
+        }
+
+
+        .page-title p {
+
+            margin-top: 7px;
+
+            color: #687b8b;
+
+            font-size: 14px;
+
+        }
+
+
+        /* ================= CARD ================= */
+
+        .card {
+
+            background: white;
+
+            border: 1px solid #dce7ef;
+
+            border-radius: 12px;
+
+            padding: 18px;
+
+            margin-bottom: 18px;
+
+            box-shadow:
+                0 3px 12px rgba(25, 60, 85, 0.05);
+
+        }
+
+
+        .card-title {
+
+            font-size: 17px;
+
+            color: #123b5d;
+
+            margin-bottom: 14px;
+
+        }
+
+
+        /* ================= UPLOAD ================= */
+
+        .upload-box {
+
+            border:
+                2px dashed #a9c9df;
+
+            background: #f8fcff;
+
+            border-radius: 10px;
+
+            padding: 24px;
+
+            text-align: center;
+
+        }
+
+
+        .upload-box .icon {
+
+            font-size: 38px;
+
+            margin-bottom: 8px;
+
+        }
+
+
+        .upload-box p {
+
+            color: #718392;
+
+            font-size: 13px;
+
+            margin: 8px 0 15px;
+
+        }
+
+
+        input[type=file] {
+
+            max-width: 100%;
+
+            padding: 9px;
+
+        }
+
+
+        /* ================= CONTROLS ================= */
+
+        .controls {
+
+            display: flex;
+
+            align-items: center;
+
+            flex-wrap: wrap;
+
+            gap: 10px;
+
+        }
+
+
+        select {
+
+            padding: 10px 12px;
+
+            border:
+                1px solid #cbd9e3;
+
+            border-radius: 7px;
+
+            background: white;
+
+            color: #29475d;
+
+        }
+
+
+        button {
+
+            border: 0;
+
+            border-radius: 7px;
+
+            padding: 10px 15px;
+
+            cursor: pointer;
+
+            font-weight: bold;
+
+        }
+
+
+        button:hover {
+
+            opacity: 0.9;
+
+        }
+
+
+        .primary {
+
+            background: #176ea5;
+
+            color: white;
+
+        }
+
+
+        .secondary {
+
+            background: #edf3f7;
+
+            color: #29475d;
+
+        }
+
+
+        .success {
+
+            background: #17854b;
+
+            color: white;
+
+        }
+
+
+        /* ================= STATUS ================= */
+
+        .status {
+
+            margin-top: 13px;
+
+            padding: 11px 13px;
+
+            border-radius: 7px;
+
+            display: none;
+
+            font-size: 13px;
+
+        }
+
+
+        .status.show {
+
+            display: block;
+
+        }
+
+
+        .status.ok {
+
+            background: #e8f7ee;
+
+            color: #166b3d;
+
+            border:
+                1px solid #bce3ca;
+
+        }
+
+
+        .status.err {
+
+            background: #fff0f0;
+
+            color: #9d2929;
+
+            border:
+                1px solid #efc2c2;
+
+        }
+
+
+        /* ================= VIEWERS ================= */
+
+        .viewer-grid {
+
+            display: grid;
+
+            grid-template-columns:
+                1fr 1fr;
+
+            gap: 18px;
+
+        }
+
+
+        .viewer-card {
+
+            border:
+                1px solid #d9e5ed;
+
+            border-radius: 10px;
+
+            overflow: hidden;
+
+            background: white;
+
+        }
+
+
+        .viewer-head {
+
+            padding: 11px 14px;
+
+            background: #edf5fa;
+
+            border-bottom:
+                1px solid #d9e5ed;
+
+            font-weight: bold;
+
+            color: #174766;
+
+        }
+
+
+        .viewer {
+
+            height: 500px;
+
+            background: #111820;
+
+            overflow: hidden;
+
+            position: relative;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+        }
+
+
+        .viewer img {
+
+            max-width: 100%;
+
+            max-height: 100%;
+
+            object-fit: contain;
+
+            transform-origin: center center;
+
+            transition:
+                transform 0.18s ease;
+
+            display: none;
+
+        }
+
+
+        .placeholder {
+
+            color: #7f929f;
+
+            font-size: 13px;
+
+            text-align: center;
+
+        }
+
+
+        /* ================= VIEWER BUTTONS ================= */
+
+        .viewer-tools {
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            flex-wrap: wrap;
+
+            gap: 7px;
+
+            padding: 10px;
+
+            border-top:
+                1px solid #d9e5ed;
+
+        }
+
+
+        .tool {
+
+            padding: 7px 11px;
+
+            background: #edf3f7;
+
+            color: #29475d;
+
+            border:
+                1px solid #d2e0e9;
+
+            font-size: 13px;
+
+        }
+
+
+        .zoom-label {
+
+            min-width: 55px;
+
+            text-align: center;
+
+            font-size: 12px;
+
+            font-weight: bold;
+
+            color: #486477;
+
+        }
+
+
+        /* ================= DOWNLOAD ================= */
+
+        .download-row {
+
+            display: flex;
+
+            justify-content: flex-end;
+
+            margin-top: 15px;
+
+        }
+
+
+        /* ================= INFORMATION ================= */
+
+        .info-grid {
+
+            display: grid;
+
+            grid-template-columns:
+                repeat(4, 1fr);
+
+            gap: 12px;
+
+        }
+
+
+        .info {
+
+            background: #f8fbfd;
+
+            border:
+                1px solid #dce8ef;
+
+            border-radius: 8px;
+
+            padding: 13px;
+
+        }
+
+
+        .info small {
+
+            display: block;
+
+            color: #748896;
+
+            font-size: 11px;
+
+            margin-bottom: 5px;
+
+        }
+
+
+        .info strong {
+
+            color: #173e58;
+
+            font-size: 14px;
+
+        }
+
+
+        /* ================= RESPONSIVE ================= */
+
+        @media (max-width: 900px) {
+
+            .viewer-grid {
+
+                grid-template-columns: 1fr;
+
+            }
+
+
+            .info-grid {
+
+                grid-template-columns:
+                    repeat(2, 1fr);
+
+            }
+
+        }
+
+
+        @media (max-width: 600px) {
+
+            header {
+
+                padding: 15px;
+
+            }
+
+
+            .container {
+
+                padding: 0 12px;
+
+            }
+
+
+            .viewer {
+
+                height: 400px;
+
+            }
+
+
+            .info-grid {
+
+                grid-template-columns: 1fr;
+
+            }
+
+        }
+    </style>
+
+</head>
+
+
+<body>
+
+
+    <!-- =====================================================
+     HEADER
+====================================================== -->
+
+    <header>
+
+
+        <div class="brand">
+
+
+            <div class="brand-icon">
+
+                🏥
+
+            </div>
+
+
+            <div>
+
+                <h1>
+                    Biomedical Processing Platform
+                </h1>
+
+                <p>
+                    Medical Imaging & Signal Analysis
+                </p>
+
+            </div>
+
+
+        </div>
+
+
+        <a href="/" class="back">
+
+            ← Dashboard
+
+        </a>
+
+
+    </header>
+
+
+
+    <div class="container">
+
+
+        <!-- =================================================
+         PAGE TITLE
+    ================================================== -->
+
+        <section class="page-title">
+
+
+            <h2>
+
+                🔊 Ultrasound Image Analysis
+
+            </h2>
+
+
+            <p>
+
+                Upload, enhance and analyze
+                ultrasound medical images.
+
+            </p>
+
+
+        </section>
+
+
+
+        <!-- =================================================
+         UPLOAD
+    ================================================== -->
+
+        <section class="card">
+
+
+            <h3 class="card-title">
+
+                Patient Image Upload
+
+            </h3>
+
+
+            <div class="upload-box">
+
+
+                <div class="icon">
+
+                    🩺
+
+                </div>
+
+
+                <strong>
+
+                    Select Ultrasound Image
+
+                </strong>
+
+
+                <p>
+
+                    Supported formats:
+                    JPG, JPEG, PNG and DICOM
+
+                </p>
+
+
+                <input type="file" id="ultrasoundFile" accept=".jpg,.jpeg,.png,.dcm,image/jpeg,image/png">
+
+
+            </div>
+
+
+        </section>
+
+
+
+        <!-- =================================================
+         PROCESSING
+    ================================================== -->
+
+        <section class="card">
+
+
+            <h3 class="card-title">
+
+                Processing Controls
+
+            </h3>
+
+
+            <div class="controls">
+
+
+                <select id="method">
+
+
+                    <option value="original">
+
+                        Original
+
+                    </option>
+
+
+                    <option value="contrast">
+
+                        Contrast Enhancement
+
+                    </option>
+
+
+                    <option value="denoise">
+
+                        Noise Reduction
+
+                    </option>
+
+
+                    <option value="sharpen">
+
+                        Sharpening
+
+                    </option>
+
+
+                    <option value="edge">
+
+                        Edge Detection
+
+                    </option>
+
+
+                    <option value="threshold">
+
+                        Threshold / Segmentation
+
+                    </option>
+
+
+                </select>
+
+
+
+                <button class="primary" onclick="processUltrasound()">
+
+                    🔬 Upload & Analyze
+
+                </button>
+
+
+
+                <button class="secondary" onclick="resetPage()">
+
+                    ↺ Reset
+
+                </button>
+
+
+            </div>
+
+
+            <div id="status" class="status">
+
+            </div>
+
+
+        </section>
+
+
+
+        <!-- =================================================
+         IMAGE VIEWER
+    ================================================== -->
+
+        <section class="card">
+
+
+            <h3 class="card-title">
+
+                Ultrasound Image Viewer
+
+            </h3>
+
+
+            <div class="viewer-grid">
+
+
+
+                <!-- ORIGINAL -->
+
+                <div class="viewer-card">
+
+
+                    <div class="viewer-head">
+
+                        Original Ultrasound
+
+                    </div>
+
+
+                    <div class="viewer" id="originalViewer">
+
+
+                        <span class="placeholder" id="originalPlaceholder">
+
+                            Original image
+                            will appear here
+
+                        </span>
+
+
+                        <img id="originalImage" alt="Original Ultrasound">
+
+
+                    </div>
+
+
+
+                    <div class="viewer-tools">
+
+
+                        <button class="tool" onclick="zoomImage('original', -1)">
+
+                            −
+
+                        </button>
+
+
+                        <span class="zoom-label" id="originalZoom">
+
+                            100%
+
+                        </span>
+
+
+                        <button class="tool" onclick="zoomImage('original', 1)">
+
+                            +
+
+                        </button>
+
+
+                        <button class="tool" onclick="resetZoom('original')">
+
+                            ↺ Reset
+
+                        </button>
+
+
+                        <button class="tool" onclick="fullscreenImage('original')">
+
+                            ⛶ Fullscreen
+
+                        </button>
+
+
+                    </div>
+
+
+                </div>
+
+
+
+                <!-- PROCESSED -->
+
+                <div class="viewer-card">
+
+
+                    <div class="viewer-head">
+
+                        Processed Ultrasound
+
+                    </div>
+
+
+                    <div class="viewer" id="processedViewer">
+
+
+                        <span class="placeholder" id="processedPlaceholder">
+
+                            Processed image
+                            will appear here
+
+                        </span>
+
+
+                        <img id="processedImage" alt="Processed Ultrasound">
+
+
+                    </div>
+
+
+
+                    <div class="viewer-tools">
+
+
+                        <button class="tool" onclick="zoomImage('processed', -1)">
+
+                            −
+
+                        </button>
+
+
+                        <span class="zoom-label" id="processedZoom">
+
+                            100%
+
+                        </span>
+
+
+                        <button class="tool" onclick="zoomImage('processed', 1)">
+
+                            +
+
+                        </button>
+
+
+                        <button class="tool" onclick="resetZoom('processed')">
+
+                            ↺ Reset
+
+                        </button>
+
+
+                        <button class="tool" onclick="fullscreenImage('processed')">
+
+                            ⛶ Fullscreen
+
+                        </button>
+
+
+                    </div>
+
+
+                </div>
+
+
+            </div>
+
+
+
+            <!-- DOWNLOAD -->
+
+            <div class="download-row">
+
+
+                <button class="success" onclick="downloadResult()">
+
+                    ⬇️ Download Processed Image
+
+                </button>
+
+
+            </div>
+
+
+        </section>
+
+
+
+        <!-- =================================================
+         IMAGE INFORMATION
+    ================================================== -->
+
+        <section class="card">
+
+
+            <h3 class="card-title">
+
+                Image Information
+
+            </h3>
+
+
+            <div class="info-grid">
+
+
+                <div class="info">
+
+                    <small>
+                        File Name
+                    </small>
+
+                    <strong id="fileName">
+                        —
+                    </strong>
+
+                </div>
+
+
+                <div class="info">
+
+                    <small>
+                        Width
+                    </small>
+
+                    <strong id="imageWidth">
+                        —
+                    </strong>
+
+                </div>
+
+
+                <div class="info">
+
+                    <small>
+                        Height
+                    </small>
+
+                    <strong id="imageHeight">
+                        —
+                    </strong>
+
+                </div>
+
+
+                <div class="info">
+
+                    <small>
+                        Processing Method
+                    </small>
+
+                    <strong id="processingMethod">
+                        —
+                    </strong>
+
+                </div>
+
+
+            </div>
+
+
+        </section>
+
+
+    </div>
+
+
+
+    <script>
+
+
+        /* =====================================================
+           VARIABLES
+        ===================================================== */
+
+
+        let downloadURL =
+            "/download/ultrasound";
+
+
+        let originalScale = 1;
+
+
+        let processedScale = 1;
+
+
+
+        /* =====================================================
+           STATUS
+        ===================================================== */
+
+
+        function setStatus(
+            message,
+            type
+        ) {
+
+
+            const status =
+                document.getElementById(
+                    "status"
+                );
+
+
+            status.className =
+                "status show " +
+                (type || "");
+
+
+            status.innerText =
+                message;
+
+        }
+
+
+
+        /* =====================================================
+           IMAGE SOURCE
+        ===================================================== */
+
+
+        function toImageSource(
+            value
+        ) {
+
+
+            if (!value) {
+
+                return "";
+
+            }
+
+
+            if (
+                value.startsWith(
+                    "data:"
+                )
+            ) {
+
+                return value;
+
+            }
+
+
+            return (
+                "data:image/png;base64," +
+                value
+            );
+
+        }
+
+
+
+        /* =====================================================
+           PROCESS ULTRASOUND
+        ===================================================== */
+
+
+        async function processUltrasound() {
+
+
+            const input =
+                document.getElementById(
+                    "ultrasoundFile"
+                );
+
+
+            const method =
+                document.getElementById(
+                    "method"
+                ).value;
+
+
+
+            if (
+                !input.files.length
+            ) {
+
+
+                setStatus(
+                    "⚠️ Please select an ultrasound image first.",
+                    "err"
+                );
+
+
+                return;
+
+            }
+
+
+
+            const file =
+                input.files[0];
+
+
+
+            const formData =
+                new FormData();
+
+
+
+            formData.append(
+                "file",
+                file
+            );
+
+
+            formData.append(
+                "method",
+                method
+            );
+
+
+
+            setStatus(
+                "⏳ Uploading and processing ultrasound image..."
+            );
+
+
+
+            try {
+
+
+                const response =
+                    await fetch(
+                        "/upload_ultrasound",
+                        {
+                            method: "POST",
+                            body: formData
+                        }
+                    );
+
+
+
+                const data =
+                    await response.json();
+
+
+
+                if (
+                    !response.ok ||
+                    !data.success
+                ) {
+
+
+                    setStatus(
+                        "❌ " +
+                        (
+                            data.error ||
+                            "Ultrasound processing failed."
+                        ),
+                        "err"
+                    );
+
+
+                    return;
+
+                }
+
+
+
+                const original =
+                    document.getElementById(
+                        "originalImage"
+                    );
+
+
+                const processed =
+                    document.getElementById(
+                        "processedImage"
+                    );
+
+
+
+                /* ORIGINAL IMAGE */
+
+
+                if (
+                    data.original_image
+                ) {
+
+
+                    original.src =
+                        toImageSource(
+                            data.original_image
+                        );
+
+
+                    original.style.display =
+                        "block";
+
+
+                    document.getElementById(
+                        "originalPlaceholder"
+                    ).style.display =
+                        "none";
+
+                }
+
+
+
+                /* PROCESSED IMAGE */
+
+
+                const processedData =
+                    data.processed_image ||
+                    data.image ||
+                    data.result;
+
+
+
+                if (
+                    processedData
+                ) {
+
+
+                    processed.src =
+                        toImageSource(
+                            processedData
+                        );
+
+
+                    processed.style.display =
+                        "block";
+
+
+                    document.getElementById(
+                        "processedPlaceholder"
+                    ).style.display =
+                        "none";
+
+                }
+
+
+
+                /* DOWNLOAD */
+
+
+                downloadURL =
+                    data.download_url ||
+                    "/download/ultrasound";
+
+
+
+                /* INFORMATION */
+
+
+                document.getElementById(
+                    "fileName"
+                ).innerText =
+                    file.name;
+
+
+
+                document.getElementById(
+                    "imageWidth"
+                ).innerText =
+                    data.width !== undefined
+                        ? data.width + " px"
+                        : "—";
+
+
+
+                document.getElementById(
+                    "imageHeight"
+                ).innerText =
+                    data.height !== undefined
+                        ? data.height + " px"
+                        : "—";
+
+
+
+                document.getElementById(
+                    "processingMethod"
+                ).innerText =
+                    data.method ||
+                    method;
+
+
+
+                /* RESET ZOOM */
+
+
+                resetZoom(
+                    "original"
+                );
+
+
+                resetZoom(
+                    "processed"
+                );
+
+
+
+                setStatus(
+                    "✅ Ultrasound image processed successfully.",
+                    "ok"
+                );
+
+
+            }
+
+            catch (error) {
+
+
+                console.error(
+                    error
+                );
+
+
+                setStatus(
+                    "❌ Server connection error. Check that Flask is running.",
+                    "err"
+                );
+
+            }
+
+        }
+
+
+
+        /* =====================================================
+           ZOOM
+        ===================================================== */
+
+
+        function zoomImage(
+            type,
+            direction
+        ) {
+
+
+            const step =
+                direction > 0
+                    ? 1.25
+                    : 0.8;
+
+
+
+            if (
+                type === "original"
+            ) {
+
+
+                originalScale *=
+                    step;
+
+
+
+                originalScale =
+                    Math.max(
+                        0.5,
+                        Math.min(
+                            5,
+                            originalScale
+                        )
+                    );
+
+
+
+                document.getElementById(
+                    "originalImage"
+                ).style.transform =
+                    `scale(${originalScale})`;
+
+
+
+                document.getElementById(
+                    "originalZoom"
+                ).innerText =
+                    Math.round(
+                        originalScale * 100
+                    ) + "%";
+
+
+            }
+
+            else {
+
+
+                processedScale *=
+                    step;
+
+
+
+                processedScale =
+                    Math.max(
+                        0.5,
+                        Math.min(
+                            5,
+                            processedScale
+                        )
+                    );
+
+
+
+                document.getElementById(
+                    "processedImage"
+                ).style.transform =
+                    `scale(${processedScale})`;
+
+
+
+                document.getElementById(
+                    "processedZoom"
+                ).innerText =
+                    Math.round(
+                        processedScale * 100
+                    ) + "%";
+
+            }
+
+        }
+
+
+
+        /* =====================================================
+           RESET ZOOM
+        ===================================================== */
+
+
+        function resetZoom(
+            type
+        ) {
+
+
+            if (
+                type === "original"
+            ) {
+
+
+                originalScale =
+                    1;
+
+
+
+                document.getElementById(
+                    "originalImage"
+                ).style.transform =
+                    "scale(1)";
+
+
+
+                document.getElementById(
+                    "originalZoom"
+                ).innerText =
+                    "100%";
+
+
+            }
+
+            else {
+
+
+                processedScale =
+                    1;
+
+
+
+                document.getElementById(
+                    "processedImage"
+                ).style.transform =
+                    "scale(1)";
+
+
+
+                document.getElementById(
+                    "processedZoom"
+                ).innerText =
+                    "100%";
+
+            }
+
+        }
+
+
+
+        /* =====================================================
+           FULLSCREEN
+        ===================================================== */
+
+
+        function fullscreenImage(
+            type
+        ) {
+
+
+            const image =
+                document.getElementById(
+
+                    type === "original"
+                        ? "originalImage"
+                        : "processedImage"
+
+                );
+
+
+
+            if (
+                !image.src
+            ) {
+
+
+                alert(
+                    "Please process an ultrasound image first."
+                );
+
+
+                return;
+
+            }
+
+
+
+            if (
+                image.requestFullscreen
+            ) {
+
+
+                image.requestFullscreen();
+
+
+            }
+
+            else if (
+                image.webkitRequestFullscreen
+            ) {
+
+
+                image.webkitRequestFullscreen();
+
+            }
+
+        }
+
+
+
+        /* =====================================================
+           DOWNLOAD
+        ===================================================== */
+
+
+        function downloadResult() {
+
+
+            if (
+                !downloadURL
+            ) {
+
+
+                alert(
+                    "Please process an ultrasound image first."
+                );
+
+
+                return;
+
+            }
+
+
+
+            window.location.href =
+                downloadURL;
+
+        }
+
+
+
+        /* =====================================================
+           RESET PAGE
+        ===================================================== */
+
+
+        function resetPage() {
+
+
+            document.getElementById(
+                "ultrasoundFile"
+            ).value =
+                "";
+
+
+
+            const original =
+                document.getElementById(
+                    "originalImage"
+                );
+
+
+            const processed =
+                document.getElementById(
+                    "processedImage"
+                );
+
+
+
+            original.removeAttribute(
+                "src"
+            );
+
+
+            processed.removeAttribute(
+                "src"
+            );
+
+
+
+            original.style.display =
+                "none";
+
+
+            processed.style.display =
+                "none";
+
+
+
+            document.getElementById(
+                "originalPlaceholder"
+            ).style.display =
+                "block";
+
+
+            document.getElementById(
+                "processedPlaceholder"
+            ).style.display =
+                "block";
+
+
+
+            document.getElementById(
+                "fileName"
+            ).innerText =
+                "—";
+
+
+            document.getElementById(
+                "imageWidth"
+            ).innerText =
+                "—";
+
+
+            document.getElementById(
+                "imageHeight"
+            ).innerText =
+                "—";
+
+
+            document.getElementById(
+                "processingMethod"
+            ).innerText =
+                "—";
+
+
+
+            originalScale =
+                1;
+
+
+            processedScale =
+                1;
+
+
+
+            resetZoom(
+                "original"
+            );
+
+
+            resetZoom(
+                "processed"
+            );
+
+
+
+            document.getElementById(
+                "status"
+            ).className =
+                "status";
+
+
+            document.getElementById(
+                "status"
+            ).innerText =
+                "";
+
+        }
+
+
+    </script>
+
+
+</body>
+
+</html>

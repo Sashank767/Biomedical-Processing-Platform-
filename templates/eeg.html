@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>EEG Analysis | Biomedical Processing Platform</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f7fb;
+            color: #1f2937;
+        }
+
+        header {
+            background: #123b5d;
+            color: white;
+            padding: 28px 45px;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 30px;
+        }
+
+        header p {
+            margin: 8px 0 0;
+            opacity: 0.85;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 35px auto;
+            padding: 0 20px;
+        }
+
+        .back {
+            display: inline-block;
+            margin-bottom: 25px;
+            padding: 11px 20px;
+            background: #123b5d;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 28px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+        }
+
+        .card h2 {
+            margin-top: 0;
+            color: #123b5d;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-top: 15px;
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 12px;
+            margin-top: 7px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+
+        button {
+            background: #123b5d;
+            color: white;
+            border: none;
+            padding: 13px 22px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+            margin-top: 15px;
+        }
+
+        button:hover {
+            background: #0d2f4b;
+        }
+
+        #message {
+            margin-top: 18px;
+            padding: 12px;
+            font-weight: bold;
+        }
+
+        .results {
+            display: none;
+        }
+
+        /* =========================
+           SUMMARY CARDS
+        ========================= */
+
+        .stats {
+            display: grid;
+            grid-template-columns:
+                repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+        }
+
+        .stat {
+            background: #f8fafc;
+            border-left: 4px solid #123b5d;
+            padding: 18px;
+            border-radius: 10px;
+        }
+
+        .stat-title {
+            font-size: 13px;
+            color: #64748b;
+            font-weight: bold;
+        }
+
+        .stat-value {
+            margin-top: 8px;
+            font-size: 22px;
+            font-weight: bold;
+            color: #123b5d;
+        }
+
+        .highlight {
+            background: #e0f2fe;
+            border-left: 5px solid #123b5d;
+        }
+
+        /* =========================
+           CHART
+        ========================= */
+
+        .chart-box {
+            position: relative;
+            width: 100%;
+            height: 420px;
+        }
+
+        /* =========================
+           EEG BANDS
+        ========================= */
+
+        .bands {
+            display: grid;
+            grid-template-columns:
+                repeat(auto-fit, minmax(160px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .band {
+            background: #f8fafc;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .band h3 {
+            margin: 0 0 7px;
+            color: #123b5d;
+        }
+
+        .band small {
+            color: #64748b;
+        }
+
+        .band-value {
+            font-size: 20px;
+            font-weight: bold;
+            margin-top: 12px;
+        }
+
+        .report-buttons {
+            text-align: right;
+            margin-bottom: 20px;
+        }
+
+        @media print {
+
+            .back,
+            .input-card,
+            .report-buttons {
+                display: none;
+            }
+
+            body {
+                background: white;
+            }
+
+            .card {
+                box-shadow: none;
+                border: 1px solid #ddd;
+            }
+
+        }
+    </style>
+
+</head>
+
+
+<body>
+
+
+    <header>
+
+        <h1>
+            🧠 EEG Signal Analysis
+        </h1>
+
+        <p>
+            Biomedical Signal Processing Platform
+        </p>
+
+    </header>
+
+
+    <div class="container">
+
+
+        <a href="/" class="back">
+            ← Back to Dashboard
+        </a>
+
+
+        <!-- =====================================
+         INPUT
+    ====================================== -->
+
+        <div class="card input-card">
+
+            <h2>
+                EEG Processing
+            </h2>
+
+
+            <form id="eegForm">
+
+
+                <label>
+                    Upload EEG File
+                </label>
+
+                <input type="file" id="eegFile" accept=".csv,.txt" required>
+
+
+                <label>
+                    Sampling Rate (Hz)
+                </label>
+
+                <input type="number" id="samplingRate" value="256" min="1" required>
+
+
+                <label>
+                    Channel
+                </label>
+
+                <select id="channel">
+
+                    <option value="1">
+                        Channel 1
+                    </option>
+
+                    <option value="2">
+                        Channel 2
+                    </option>
+
+                    <option value="3">
+                        Channel 3
+                    </option>
+
+                    <option value="4">
+                        Channel 4
+                    </option>
+
+                </select>
+
+
+                <label>
+                    Filter
+                </label>
+
+                <select id="filterType">
+
+                    <option value="bandpass">
+                        Bandpass
+                    </option>
+
+                    <option value="lowpass">
+                        Lowpass
+                    </option>
+
+                    <option value="highpass">
+                        Highpass
+                    </option>
+
+                </select>
+
+
+                <button type="submit">
+                    🔍 Analyze EEG
+                </button>
+
+
+            </form>
+
+
+            <div id="message"></div>
+
+        </div>
+
+
+        <!-- =====================================
+         RESULTS
+    ====================================== -->
+
+        <div id="results" class="results">
+
+
+            <div class="report-buttons">
+
+                <button onclick="window.print()">
+                    🖨️ Print / Save Report
+                </button>
+
+            </div>
+
+
+            <!-- =====================================
+             SUMMARY
+        ====================================== -->
+
+            <div class="card">
+
+                <h2>
+                    📋 EEG Analysis Summary
+                </h2>
+
+
+                <div class="stats">
+
+
+                    <div class="stat">
+
+                        <div class="stat-title">
+                            Samples
+                        </div>
+
+                        <div class="stat-value" id="samples">
+                            -
+                        </div>
+
+                    </div>
+
+
+                    <div class="stat">
+
+                        <div class="stat-title">
+                            Duration
+                        </div>
+
+                        <div class="stat-value" id="duration">
+                            -
+                        </div>
+
+                    </div>
+
+
+                    <div class="stat">
+
+                        <div class="stat-title">
+                            Sampling Rate
+                        </div>
+
+                        <div class="stat-value" id="rate">
+                            -
+                        </div>
+
+                    </div>
+
+
+                    <div class="stat">
+
+                        <div class="stat-title">
+                            RMS
+                        </div>
+
+                        <div class="stat-value" id="rms">
+                            -
+                        </div>
+
+                    </div>
+
+
+                    <div class="stat highlight">
+
+                        <div class="stat-title">
+                            Dominant Frequency
+                        </div>
+
+                        <div class="stat-value" id="dominantFrequency">
+                            -
+                        </div>
+
+                    </div>
+
+
+                    <div class="stat">
+
+                        <div class="stat-title">
+                            Channel Used
+                        </div>
+
+                        <div class="stat-value" id="actualChannel">
+                            -
+                        </div>
+
+                    </div>
+
+
+                </div>
+
+            </div>
+
+
+            <!-- =====================================
+             EEG WAVEFORM
+        ====================================== -->
+
+            <div class="card">
+
+                <h2>
+                    📈 EEG Waveform
+                </h2>
+
+                <p>
+                    Time-domain representation of the EEG signal.
+                </p>
+
+
+                <div class="chart-box">
+
+                    <canvas id="eegChart"></canvas>
+
+                </div>
+
+            </div>
+
+
+            <!-- =====================================
+             FFT
+        ====================================== -->
+
+            <div class="card">
+
+                <h2>
+                    📊 Frequency Spectrum
+                </h2>
+
+                <p>
+                    FFT-based frequency-domain analysis.
+                    Frequency range: 0–45 Hz.
+                </p>
+
+
+                <div class="chart-box">
+
+                    <canvas id="fftChart"></canvas>
+
+                </div>
+
+            </div>
+
+
+            <!-- =====================================
+             EEG FREQUENCY BANDS
+        ====================================== -->
+
+            <div class="card">
+
+                <h2>
+                    🧠 EEG Frequency Bands
+                </h2>
+
+
+                <div class="bands">
+
+
+                    <div class="band">
+
+                        <h3>
+                            Delta
+                        </h3>
+
+                        <small>
+                            0.5 – 4 Hz
+                        </small>
+
+                        <div class="band-value" id="delta">
+                            -
+                        </div>
+
+                    </div>
+
+
+                    <div class="band">
+
+                        <h3>
+                            Theta
+                        </h3>
+
+                        <small>
+                            4 – 8 Hz
+                        </small>
+
+                        <div class="band-value" id="theta">
+                            -
+                        </div>
+
+                    </div>
+
+
+                    <div class="band">
+
+                        <h3>
+                            Alpha
+                        </h3>
+
+                        <small>
+                            8 – 13 Hz
+                        </small>
+
+                        <div class="band-value" id="alpha">
+                            -
+                        </div>
+
+                    </div>
+
+
+                    <div class="band">
+
+                        <h3>
+                            Beta
+                        </h3>
+
+                        <small>
+                            13 – 30 Hz
+                        </small>
+
+                        <div class="band-value" id="beta">
+                            -
+                        </div>
+
+                    </div>
+
+
+                    <div class="band">
+
+                        <h3>
+                            Gamma
+                        </h3>
+
+                        <small>
+                            30 – 45 Hz
+                        </small>
+
+                        <div class="band-value" id="gamma">
+                            -
+                        </div>
+
+                    </div>
+
+
+                </div>
+
+
+                <div class="chart-box">
+
+                    <canvas id="bandChart"></canvas>
+
+                </div>
+
+            </div>
+
+
+        </div>
+
+
+    </div>
+
+
+    <script>
+
+
+        let eegChart = null;
+
+        let fftChart = null;
+
+        let bandChart = null;
+
+
+        /* ============================================
+           EEG FORM
+        ============================================ */
+
+        document
+            .getElementById("eegForm")
+            .addEventListener(
+                "submit",
+                async function (event) {
+
+
+                    event.preventDefault();
+
+
+                    const file =
+                        document
+                            .getElementById("eegFile")
+                            .files[0];
+
+
+                    const samplingRate =
+                        document
+                            .getElementById("samplingRate")
+                            .value;
+
+
+                    const channel =
+                        document
+                            .getElementById("channel")
+                            .value;
+
+
+                    const filterType =
+                        document
+                            .getElementById("filterType")
+                            .value;
+
+
+                    const message =
+                        document
+                            .getElementById("message");
+
+
+                    const results =
+                        document
+                            .getElementById("results");
+
+
+                    if (!file) {
+
+                        message.innerText =
+                            "❌ Please select an EEG file.";
+
+                        return;
+                    }
+
+
+                    const formData =
+                        new FormData();
+
+
+                    formData.append(
+                        "file",
+                        file
+                    );
+
+
+                    formData.append(
+                        "sampling_rate",
+                        samplingRate
+                    );
+
+
+                    formData.append(
+                        "channel",
+                        channel
+                    );
+
+
+                    formData.append(
+                        "filter_type",
+                        filterType
+                    );
+
+
+                    message.innerText =
+                        "⏳ Processing EEG...";
+
+
+                    results.style.display =
+                        "none";
+
+
+                    try {
+
+
+                        const response =
+                            await fetch(
+                                "/upload_eeg",
+                                {
+                                    method: "POST",
+                                    body: formData
+                                }
+                            );
+
+
+                        const data =
+                            await response.json();
+
+
+                        if (
+                            !response.ok ||
+                            !data.success
+                        ) {
+
+                            throw new Error(
+                                data.error ||
+                                "EEG processing failed."
+                            );
+
+                        }
+
+
+                        /* ==============================
+                           SUCCESS
+                        ============================== */
+
+                        message.innerText =
+                            "✅ EEG analysis completed successfully!";
+
+
+                        results.style.display =
+                            "block";
+
+
+                        /* ==============================
+                           SUMMARY
+                        ============================== */
+
+                        document
+                            .getElementById("samples")
+                            .innerText =
+                            data.samples;
+
+
+                        document
+                            .getElementById("duration")
+                            .innerText =
+                            data.duration + " s";
+
+
+                        document
+                            .getElementById("rate")
+                            .innerText =
+                            data.sampling_rate + " Hz";
+
+
+                        document
+                            .getElementById("rms")
+                            .innerText =
+                            Number(data.rms).toFixed(4);
+
+
+                        document
+                            .getElementById("dominantFrequency")
+                            .innerText =
+                            Number(
+                                data.dominant_frequency
+                            ).toFixed(2) + " Hz";
+
+
+                        document
+                            .getElementById("actualChannel")
+                            .innerText =
+                            "Channel " +
+                            data.actual_channel_used;
+
+
+                        /* ==============================
+                           BAND VALUES
+                        ============================== */
+
+                        document
+                            .getElementById("delta")
+                            .innerText =
+                            Number(
+                                data.delta_power
+                            ).toFixed(2);
+
+
+                        document
+                            .getElementById("theta")
+                            .innerText =
+                            Number(
+                                data.theta_power
+                            ).toFixed(2);
+
+
+                        document
+                            .getElementById("alpha")
+                            .innerText =
+                            Number(
+                                data.alpha_power
+                            ).toFixed(2);
+
+
+                        document
+                            .getElementById("beta")
+                            .innerText =
+                            Number(
+                                data.beta_power
+                            ).toFixed(2);
+
+
+                        document
+                            .getElementById("gamma")
+                            .innerText =
+                            Number(
+                                data.gamma_power
+                            ).toFixed(2);
+
+
+                        /* ==============================
+                           EEG WAVEFORM
+                        ============================== */
+
+                        if (eegChart) {
+                            eegChart.destroy();
+                        }
+
+
+                        eegChart =
+                            new Chart(
+                                document
+                                    .getElementById("eegChart"),
+                                {
+
+                                    type: "line",
+
+                                    data: {
+
+                                        labels:
+                                            data.time,
+
+                                        datasets: [
+
+                                            {
+
+                                                label:
+                                                    "EEG Signal",
+
+                                                data:
+                                                    data.signal,
+
+                                                borderWidth: 1,
+
+                                                pointRadius: 0,
+
+                                                tension: 0
+
+                                            }
+
+                                        ]
+
+                                    },
+
+                                    options: {
+
+                                        responsive: true,
+
+                                        maintainAspectRatio: false,
+
+                                        animation: false,
+
+                                        plugins: {
+
+                                            legend: {
+                                                display: true
+                                            }
+
+                                        },
+
+                                        scales: {
+
+                                            x: {
+
+                                                title: {
+
+                                                    display: true,
+
+                                                    text:
+                                                        "Time (seconds)"
+
+                                                },
+
+                                                ticks: {
+
+                                                    maxTicksLimit: 10
+
+                                                }
+
+                                            },
+
+                                            y: {
+
+                                                title: {
+
+                                                    display: true,
+
+                                                    text:
+                                                        "Amplitude"
+
+                                                }
+
+                                            }
+
+                                        }
+
+                                    }
+
+                                }
+                            );
+
+
+                        /* ==============================
+                           CLEAN FFT
+                           0–45 Hz
+                        ============================== */
+
+
+                        let fftPoints = [];
+
+
+                        for (
+                            let i = 0;
+                            i < data.frequency.length;
+                            i++
+                        ) {
+
+
+                            const frequency =
+                                Number(
+                                    data.frequency[i]
+                                );
+
+
+                            const magnitude =
+                                Number(
+                                    data.fft[i]
+                                );
+
+
+                            if (
+                                frequency >= 0 &&
+                                frequency <= 45
+                            ) {
+
+                                fftPoints.push({
+
+                                    x: frequency,
+
+                                    y: magnitude
+
+                                });
+
+                            }
+
+                        }
+
+
+                        if (fftChart) {
+                            fftChart.destroy();
+                        }
+
+
+                        fftChart =
+                            new Chart(
+                                document
+                                    .getElementById("fftChart"),
+                                {
+
+                                    type: "line",
+
+                                    data: {
+
+                                        datasets: [
+
+                                            {
+
+                                                label:
+                                                    "EEG Frequency Spectrum",
+
+                                                data:
+                                                    fftPoints,
+
+                                                borderWidth: 2,
+
+                                                pointRadius: 0,
+
+                                                tension: 0,
+
+                                                fill: false
+
+                                            }
+
+                                        ]
+
+                                    },
+
+                                    options: {
+
+                                        responsive: true,
+
+                                        maintainAspectRatio: false,
+
+                                        animation: false,
+
+                                        parsing: false,
+
+                                        interaction: {
+
+                                            mode: "nearest",
+
+                                            intersect: false
+
+                                        },
+
+                                        plugins: {
+
+                                            legend: {
+
+                                                display: true
+
+                                            },
+
+                                            tooltip: {
+
+                                                callbacks: {
+
+                                                    title:
+                                                        function (context) {
+
+                                                            return (
+                                                                "Frequency: " +
+                                                                Number(
+                                                                    context[0]
+                                                                        .parsed
+                                                                        .x
+                                                                ).toFixed(2) +
+                                                                " Hz"
+                                                            );
+
+                                                        },
+
+                                                    label:
+                                                        function (context) {
+
+                                                            return (
+                                                                "Magnitude: " +
+                                                                Number(
+                                                                    context.parsed.y
+                                                                ).toFixed(2)
+                                                            );
+
+                                                        }
+
+                                                }
+
+                                            }
+
+                                        },
+
+                                        scales: {
+
+                                            x: {
+
+                                                type: "linear",
+
+                                                min: 0,
+
+                                                max: 45,
+
+                                                title: {
+
+                                                    display: true,
+
+                                                    text:
+                                                        "Frequency (Hz)"
+
+                                                },
+
+                                                ticks: {
+
+                                                    stepSize: 5
+
+                                                }
+
+                                            },
+
+                                            y: {
+
+                                                beginAtZero: true,
+
+                                                title: {
+
+                                                    display: true,
+
+                                                    text:
+                                                        "Magnitude"
+
+                                                }
+
+                                            }
+
+                                        }
+
+                                    }
+
+                                }
+                            );
+
+
+                        /* ==============================
+                           FREQUENCY BAND BAR CHART
+                        ============================== */
+
+                        if (bandChart) {
+                            bandChart.destroy();
+                        }
+
+
+                        bandChart =
+                            new Chart(
+                                document
+                                    .getElementById("bandChart"),
+                                {
+
+                                    type: "bar",
+
+                                    data: {
+
+                                        labels: [
+
+                                            "Delta",
+
+                                            "Theta",
+
+                                            "Alpha",
+
+                                            "Beta",
+
+                                            "Gamma"
+
+                                        ],
+
+                                        datasets: [
+
+                                            {
+
+                                                label:
+                                                    "Band Power",
+
+                                                data: [
+
+                                                    Number(
+                                                        data.delta_power
+                                                    ),
+
+                                                    Number(
+                                                        data.theta_power
+                                                    ),
+
+                                                    Number(
+                                                        data.alpha_power
+                                                    ),
+
+                                                    Number(
+                                                        data.beta_power
+                                                    ),
+
+                                                    Number(
+                                                        data.gamma_power
+                                                    )
+
+                                                ],
+
+                                                borderWidth: 1
+
+                                            }
+
+                                        ]
+
+                                    },
+
+                                    options: {
+
+                                        responsive: true,
+
+                                        maintainAspectRatio: false,
+
+                                        animation: false,
+
+                                        scales: {
+
+                                            x: {
+
+                                                title: {
+
+                                                    display: true,
+
+                                                    text:
+                                                        "EEG Frequency Band"
+
+                                                }
+
+                                            },
+
+                                            y: {
+
+                                                beginAtZero: true,
+
+                                                title: {
+
+                                                    display: true,
+
+                                                    text:
+                                                        "Power"
+
+                                                }
+
+                                            }
+
+                                        }
+
+                                    }
+
+                                }
+
+                            );
+
+
+                        /* ==============================
+                           SHOW RESULTS
+                        ============================== */
+
+                        setTimeout(
+                            function () {
+
+                                results.scrollIntoView({
+                                    behavior: "smooth"
+                                });
+
+                            },
+                            200
+                        );
+
+
+                    }
+
+
+                    catch (error) {
+
+
+                        message.innerText =
+                            "❌ " +
+                            error.message;
+
+
+                        results.style.display =
+                            "none";
+
+                    }
+
+                }
+            );
+
+
+    </script>
+
+
+</body>
+
+</html>
