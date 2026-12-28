@@ -25,3 +25,4 @@ reportlab==5.0.1
 scipy==1.17.1
 six==1.17.0
 Werkzeug==3.1.9
+SimpleITK==2.5.7

@@ -167,6 +167,10 @@
             id="ppgFile"
             accept=".csv,.txt,.dat"
         >
+    <label for="ppgSamplingRate">Dataset Sampling Rate (Hz)</label>
+    <input id="ppgSamplingRate" type="number" min="1" max="10000"
+           step="any" value="125" required>
+    
 
         <div class="buttons">
 
@@ -206,6 +210,15 @@
 
         <h2>Analysis Results</h2>
 
+        <div class="buttons" id="downloadButtons" style="display:none;">
+            <button type="button" id="downloadCSV" onclick="downloadPPGCSV()">
+                📥 Download Processed CSV
+            </button>
+            <button type="button" id="downloadPDF" onclick="downloadPPGPDF()">
+                📄 Download PDF Report
+            </button>
+        </div>
+
         <div class="result-grid">
 
             <div class="result">
@@ -244,9 +257,96 @@
 <script>
 
 let currentSignal = [];
+let currentPPGResults = null;
+
+function downloadPPGCSV() {
+    if (!currentPPGResults || !currentSignal.length) {
+        document.getElementById("status").innerText =
+            "Please analyze a PPG signal first.";
+        return;
+    }
+
+    const fs = Number(currentPPGResults.sampling_rate) || 100;
+    const rows = ["Time (s),Processed PPG Signal"];
+
+    currentSignal.forEach((value, index) => {
+        rows.push(`${(index / fs).toFixed(6)},${value}`);
+    });
+
+    const blob = new Blob(
+        [rows.join("\n")],
+        { type: "text/csv;charset=utf-8;" }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "PPG_Processed_Signal.csv";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+}
+
+async function downloadPPGPDF() {
+    if (!currentPPGResults || !currentSignal.length) {
+        document.getElementById("status").innerText =
+            "Please analyze a PPG signal first.";
+        return;
+    }
+
+    const fs = Number(currentPPGResults.sampling_rate) || 100;
+    const canvas = document.getElementById("ppgCanvas");
+
+    const payload = {
+        signal: currentSignal,
+        sampling_rate: fs,
+        heart_rate: currentPPGResults.heart_rate,
+        minimum: currentPPGResults.minimum,
+        maximum: currentPPGResults.maximum,
+        samples: currentPPGResults.samples,
+        waveform_image: canvas.toDataURL("image/png")
+    };
+
+    document.getElementById("status").innerText =
+        "Generating PPG PDF report...";
+
+    try {
+        const response = await fetch("/download/ppg/report", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+            let message = "Could not generate the PPG PDF report.";
+            try {
+                const errorData = await response.json();
+                if (errorData.error) message = errorData.error;
+            } catch (_) {}
+            throw new Error(message);
+        }
+
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "PPG_Analysis_Report.pdf";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+
+        document.getElementById("status").innerText =
+            "PPG PDF report downloaded.";
+    } catch (error) {
+        document.getElementById("status").innerText =
+            error.message || "Error generating PPG PDF report.";
+    }
+}
 
 
-function drawWaveform(signal) {
+function drawWaveform(signal, peakIndices = []) {
 
     const canvas =
         document.getElementById("ppgCanvas");
@@ -319,8 +419,27 @@ function drawWaveform(signal) {
 
     ctx.strokeStyle = "#123b5d";
     ctx.lineWidth = 1.5;
-
     ctx.stroke();
+
+    // Highlight detected peak positions on the waveform.
+    if (Array.isArray(peakIndices) && peakIndices.length > 0) {
+        ctx.fillStyle = "#e53935";
+
+        peakIndices.forEach(index => {
+            if (!Number.isInteger(index) || index < 0 || index >= signal.length) {
+                return;
+            }
+
+            const x = (index / Math.max(signal.length - 1, 1)) * width;
+            const y = height
+                - ((signal[index] - min) / (max - min)) * (height - 30)
+                - 15;
+
+            ctx.beginPath();
+            ctx.arc(x, y, 3.5, 0, 2 * Math.PI);
+            ctx.fill();
+        });
+    }
 }
 
 
@@ -344,6 +463,18 @@ async function uploadPPG() {
         "file",
         fileInput.files[0]
     );
+    
+    const samplingRate = Number(
+        document.getElementById("ppgSamplingRate").value
+    );
+
+    if (!Number.isFinite(samplingRate) || samplingRate <= 0) {
+        document.getElementById("status").innerText =
+            "Enter a valid positive sampling rate.";
+        return;
+    }
+
+    formData.append("sampling_rate", String(samplingRate));
 
     document.getElementById("status").innerText =
         "Uploading and analyzing PPG...";
@@ -373,8 +504,13 @@ async function uploadPPG() {
         currentSignal =
             data.signal || [];
 
+        currentPPGResults = data;
+        document.getElementById("downloadButtons").style.display =
+            currentSignal.length ? "block" : "none";
+
         drawWaveform(
-            currentSignal
+            currentSignal,
+            data.peak_indices || []
         );
 
         document.getElementById("heartRate").innerText =
@@ -428,6 +564,18 @@ async function processPPG(method) {
         "file",
         fileInput.files[0]
     );
+    
+    const samplingRate = Number(
+        document.getElementById("ppgSamplingRate").value
+    );
+
+    if (!Number.isFinite(samplingRate) || samplingRate <= 0) {
+        document.getElementById("status").innerText =
+            "Enter a valid positive sampling rate.";
+        return;
+    }
+
+    formData.append("sampling_rate", String(samplingRate));
 
     formData.append(
         "method",
@@ -462,8 +610,13 @@ async function processPPG(method) {
         currentSignal =
             data.signal || [];
 
+        currentPPGResults = data;
+        document.getElementById("downloadButtons").style.display =
+            currentSignal.length ? "block" : "none";
+
         drawWaveform(
-            currentSignal
+            currentSignal,
+            data.peak_indices || []
         );
 
         if (data.heart_rate !== undefined) {

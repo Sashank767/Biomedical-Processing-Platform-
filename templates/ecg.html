@@ -167,6 +167,45 @@
             background: #ffffff;
         }
 
+        .zoom-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin: 15px 0;
+        }
+
+        .zoom-controls button {
+            padding: 10px 16px;
+            font-size: 15px;
+        }
+
+        .zoom-controls .secondary {
+            background: #e4e8ee;
+            color: #253347;
+        }
+
+        .zoom-controls .secondary:hover {
+            background: #d2dae4;
+        }
+
+        .zoom-status {
+            color: #63748a;
+            font-size: 14px;
+            margin-left: 4px;
+        }
+
+        .selection-help {
+            color: #63748a;
+            font-size: 14px;
+            margin: 8px 0 12px;
+        }
+
+        #ecgCanvas {
+            cursor: crosshair;
+            touch-action: pan-y;
+        }
+
         .info {
             margin-top: 18px;
             padding: 18px;
@@ -213,6 +252,19 @@
             h1 {
                 font-size: 28px;
             }
+
+            .chart-card {
+                padding: 12px;
+            }
+
+            canvas {
+                height: 320px;
+            }
+
+            .zoom-controls button {
+                padding: 9px 12px;
+                font-size: 14px;
+            }
         }
     </style>
 </head>
@@ -239,9 +291,7 @@
 
                     <input type="file" id="ecgFile" name="file" accept=".csv,.txt" required>
 
-                    <label>
-                        Sampling Rate:
-                    </label>
+                    <label>Sampling Rate:</label>
 
                     <input type="number" id="samplingRate" name="sampling_rate" value="250" min="1">
 
@@ -259,7 +309,7 @@
 
             <div class="filter-section">
 
-                <h2>🔧 ECG Filtering</h2>
+                <h2>ECG Filtering</h2>
 
                 <div class="filter-buttons">
 
@@ -289,10 +339,9 @@
 
         </div>
 
-
         <div class="card">
 
-            <h2>📈 ECG Waveform</h2>
+            <h2>ECG Waveform</h2>
 
             <div class="chart-card">
 
@@ -301,6 +350,52 @@
                 </div>
 
                 <canvas id="ecgCanvas"></canvas>
+
+                <div class="zoom-controls">
+
+                    <button type="button" id="zoomInBtn">
+                        Zoom In +
+                    </button>
+
+                    <button type="button" id="zoomOutBtn">
+                        Zoom Out -
+                    </button>
+
+                    <button type="button" id="earlierBtn" class="secondary">
+                        Earlier
+                    </button>
+
+                    <button type="button" id="laterBtn" class="secondary">
+                        Later
+                    </button>
+
+                    <button type="button" id="resetZoomBtn" class="secondary">
+                        Reset View
+                    </button>
+
+                    <label for="windowSize">Window:</label>
+
+                    <select id="windowSize"
+                        style="padding:10px;border:1px solid #ccd5df;border-radius:8px;font-size:15px;">
+
+                        <option value="2">2 sec</option>
+                        <option value="5" selected>5 sec</option>
+                        <option value="10">10 sec</option>
+                        <option value="15">15 sec</option>
+                        <option value="30">30 sec</option>
+
+                    </select>
+
+                    <span class="zoom-status" id="zoomStatus">
+                        Upload ECG to enable zoom
+                    </span>
+
+                </div>
+
+                <div class="selection-help">
+                    Drag across the graph to select a time range and zoom into it.
+                    Use the mouse wheel to zoom around the pointer.
+                </div>
 
                 <div class="stats">
 
@@ -333,10 +428,77 @@
                 <b>Default sampling rate:</b> 250 Hz
             </div>
 
+            <div class="filter-section">
+
+                <h2>ECG Advanced Analysis</h2>
+
+                <div class="stats">
+
+                    <div class="stat">
+                        <div class="stat-title">Heart Rate</div>
+                        <div class="stat-value" id="heartRateValue">-- BPM</div>
+                    </div>
+
+                    <div class="stat">
+                        <div class="stat-title">R Peaks</div>
+                        <div class="stat-value" id="rPeakValue">--</div>
+                    </div>
+
+                    <div class="stat">
+                        <div class="stat-title">Mean RR Interval</div>
+                        <div class="stat-value" id="meanRRValue">-- ms</div>
+                    </div>
+
+                    <div class="stat">
+                        <div class="stat-title">Signal Quality</div>
+                        <div class="stat-value" id="qualityValue">--</div>
+                    </div>
+
+                    <div class="stat">
+                        <div class="stat-title">Rhythm Screen</div>
+                        <div class="stat-value" id="rhythmValue">--</div>
+                    </div>
+
+                </div>
+
+                <p class="selection-help">
+                    R-peak markers are shown after analysis.
+                    Quality and rhythm results are approximate educational indicators only.
+                </p>
+
+                <div class="zoom-controls">
+
+                    <button type="button" id="reportBtn">
+                        Download ECG PDF Report
+                    </button>
+
+                    <button type="button" id="liveStartBtn">
+                        Start Live ECG
+                    </button>
+
+                    <button type="button" id="liveStopBtn" class="secondary">
+                        Stop Live ECG
+                    </button>
+
+                </div>
+
+            </div>
+
+            <div class="filter-section">
+
+                <h2>Original vs Filtered ECG</h2>
+
+                <canvas id="compareCanvas" style="height:260px"></canvas>
+
+                <div class="selection-help">
+                    Comparison of original and filtered ECG signals.
+                </div>
+
+            </div>
+
         </div>
 
     </div>
-
 
     <script>
 
@@ -344,71 +506,48 @@
         let currentSignal = [];
         let samplingRate = 250;
 
+        let ecgAnalysis = null;
+        let liveTimer = null;
+        let livePhase = 0;
 
-        /* ----------------------------------------------------
-           SHOW MESSAGE
-        ---------------------------------------------------- */
+        let viewStart = 0;
+        let viewEnd = 0;
+
+        let dragStartX = null;
+        let dragCurrentX = null;
+        let isSelecting = false;
 
         function showMessage(text, type) {
 
             const box = document.getElementById("message");
 
-            box.innerHTML = text;
-
+            box.textContent = text;
             box.className = "message " + type;
-
             box.style.display = "block";
+
         }
-
-
-        /* ----------------------------------------------------
-           READ ECG FILE
-        ---------------------------------------------------- */
+        /* READ ECG FILE */
 
         function readECGFile(file) {
-
             return new Promise((resolve, reject) => {
-
                 const reader = new FileReader();
 
                 reader.onload = function (event) {
-
                     try {
-
-                        const text = event.target.result;
-
-                        const lines = text.split(/\r?\n/);
-
+                        const lines = event.target.result.split(/\r?\n/);
                         const values = [];
 
                         for (let line of lines) {
-
                             line = line.trim();
-
                             if (!line) continue;
 
-                            /*
-                             Handle CSV:
-        
-                             1.25
-                             1.25,0.53
-                             time,value
-                            */
-
                             const parts = line.split(/[,;\t ]+/);
-
                             let value = null;
 
-                            /*
-                             Try last column first
-                            */
-
                             for (let i = parts.length - 1; i >= 0; i--) {
-
                                 const number = parseFloat(parts[i]);
 
                                 if (!isNaN(number)) {
-
                                     value = number;
                                     break;
                                 }
@@ -420,708 +559,1122 @@
                         }
 
                         if (values.length < 10) {
-
-                            reject(
-                                "Could not find enough numeric ECG samples."
-                            );
-
+                            reject("Not enough ECG samples found.");
                             return;
                         }
 
                         resolve(values);
 
                     } catch (error) {
-
                         reject(error.message);
                     }
-
                 };
 
                 reader.onerror = function () {
-
                     reject("Unable to read the ECG file.");
-
                 };
 
                 reader.readAsText(file);
-
             });
-
         }
 
-
-        /* ----------------------------------------------------
-           NORMALIZE SIGNAL
-        ---------------------------------------------------- */
-
-        function normalizeSignal(signal) {
-
-            if (!signal.length) return [];
-
-            let min = Math.min(...signal);
-            let max = Math.max(...signal);
-
-            if (max === min) {
-                return signal.map(() => 0);
-            }
-
-            return signal.map(
-                x => (x - min) / (max - min)
-            );
-
-        }
-
-
-        /* ----------------------------------------------------
-           MOVING AVERAGE
-        ---------------------------------------------------- */
+        /* MOVING AVERAGE */
 
         function movingAverage(signal, windowSize) {
-
-            const output = new Array(signal.length);
-
+            const output = [];
             let sum = 0;
 
             for (let i = 0; i < signal.length; i++) {
-
                 sum += signal[i];
 
                 if (i >= windowSize) {
                     sum -= signal[i - windowSize];
                 }
 
-                const count = Math.min(
-                    i + 1,
-                    windowSize
-                );
-
-                output[i] = sum / count;
+                const count = Math.min(i + 1, windowSize);
+                output.push(sum / count);
             }
 
             return output;
         }
 
-
-        /* ----------------------------------------------------
-           LOW PASS
-        ---------------------------------------------------- */
+        /* FILTER FUNCTIONS */
 
         function lowPass(signal) {
-
-            const windowSize =
-                Math.max(
-                    2,
-                    Math.round(samplingRate / 20)
-                );
-
-            return movingAverage(
-                signal,
-                windowSize
-            );
-
+            const size = Math.max(2, Math.round(samplingRate / 20));
+            return movingAverage(signal, size);
         }
-
-
-        /* ----------------------------------------------------
-           HIGH PASS
-        ---------------------------------------------------- */
 
         function highPass(signal) {
-
             const low = lowPass(signal);
 
-            return signal.map(
-                (value, i) =>
-                    value - low[i]
-            );
-
+            return signal.map((value, index) => {
+                return value - low[index];
+            });
         }
-
-
-        /* ----------------------------------------------------
-           BAND PASS
-        ---------------------------------------------------- */
 
         function bandPass(signal) {
-
-            const hp = highPass(signal);
-
-            return lowPass(hp);
-
+            return lowPass(highPass(signal));
         }
 
-
-        /* ----------------------------------------------------
-           50 Hz NOTCH
-        ---------------------------------------------------- */
-
         function notch50(signal) {
-
-            /*
-               Simple 50 Hz attenuation.
-        
-               This uses a moving-average style
-               suppression around the 50 Hz component.
-            */
-
             if (samplingRate <= 50) {
                 return signal.slice();
             }
 
             const result = signal.slice();
+            const period = Math.max(2, Math.round(samplingRate / 50));
 
-            const period =
-                Math.max(
-                    2,
-                    Math.round(
-                        samplingRate / 50
-                    )
-                );
+            for (let i = period; i < signal.length - period; i++) {
+                const average = (
+                    signal[i - period] + signal[i + period]
+                ) / 2;
 
-            for (
-                let i = period;
-                i < signal.length - period;
-                i++
-            ) {
-
-                const average =
-                    (
-                        signal[i - period] +
-                        signal[i + period]
-                    ) / 2;
-
-                result[i] =
-                    signal[i] -
-                    0.35 * average;
-
+                result[i] = signal[i] - 0.35 * average;
             }
 
             return result;
-
         }
 
-
-        /* ----------------------------------------------------
-           FILTER SELECTOR
-        ---------------------------------------------------- */
+        /* APPLY SELECTED FILTER */
 
         function applyFilter(type) {
+            if (!originalSignal.length) return;
 
-            if (!originalSignal.length) {
+            switch (type) {
+                case "original":
+                    currentSignal = originalSignal.slice();
+                    document.getElementById("chartTitle").textContent =
+                        "Original ECG Signal";
+                    break;
+
+                case "lowpass":
+                    currentSignal = lowPass(originalSignal);
+                    document.getElementById("chartTitle").textContent =
+                        "Low-pass Filtered ECG";
+                    break;
+
+                case "highpass":
+                    currentSignal = highPass(originalSignal);
+                    document.getElementById("chartTitle").textContent =
+                        "High-pass Filtered ECG";
+                    break;
+
+                case "bandpass":
+                    currentSignal = bandPass(originalSignal);
+                    document.getElementById("chartTitle").textContent =
+                        "Band-pass Filtered ECG";
+                    break;
+
+                case "notch":
+                    currentSignal = notch50(originalSignal);
+                    document.getElementById("chartTitle").textContent =
+                        "50 Hz Notch Filtered ECG";
+                    break;
+            }
+
+            viewStart = Math.min(
+                viewStart,
+                Math.max(0, currentSignal.length - 1)
+            );
+
+            viewEnd = Math.min(
+                currentSignal.length,
+                Math.max(viewStart + 1, viewEnd)
+            );
+
+            drawECG(currentSignal);
+            drawComparison();
+        }
+
+        /* DRAW ECG WAVEFORM */
+
+        function drawECG(signal) {
+            const canvas = document.getElementById("ecgCanvas");
+            const rect = canvas.getBoundingClientRect();
+
+            if (!rect.width || !rect.height) return;
+
+            const dpr = window.devicePixelRatio || 1;
+
+            canvas.width = Math.round(rect.width * dpr);
+            canvas.height = Math.round(rect.height * dpr);
+
+            const ctx = canvas.getContext("2d");
+
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            const width = rect.width;
+            const height = rect.height;
+
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, width, height);
+
+            if (!signal || signal.length === 0) {
+                updateZoomStatus();
                 return;
             }
 
-            switch (type) {
+            const total = signal.length;
 
-                case "original":
+            viewStart = Math.max(0, Math.min(viewStart, total - 1));
+            viewEnd = Math.max(
+                viewStart + 1,
+                Math.min(viewEnd || total, total)
+            );
 
-                    currentSignal =
-                        originalSignal.slice();
+            const visibleSignal = signal.slice(viewStart, viewEnd);
 
-                    document.getElementById(
-                        "chartTitle"
-                    ).textContent =
-                        "Original ECG Signal";
+            if (!visibleSignal.length) return;
 
-                    break;
+            /* ECG GRID */
 
+            ctx.strokeStyle = "#e8edf2";
+            ctx.lineWidth = 1;
 
-                case "lowpass":
-
-                    currentSignal =
-                        lowPass(originalSignal);
-
-                    document.getElementById(
-                        "chartTitle"
-                    ).textContent =
-                        "Low-pass Filtered ECG";
-
-                    break;
-
-
-                case "highpass":
-
-                    currentSignal =
-                        highPass(originalSignal);
-
-                    document.getElementById(
-                        "chartTitle"
-                    ).textContent =
-                        "High-pass Filtered ECG";
-
-                    break;
-
-
-                case "bandpass":
-
-                    currentSignal =
-                        bandPass(originalSignal);
-
-                    document.getElementById(
-                        "chartTitle"
-                    ).textContent =
-                        "Band-pass Filtered ECG";
-
-                    break;
-
-
-                case "notch":
-
-                    currentSignal =
-                        notch50(originalSignal);
-
-                    document.getElementById(
-                        "chartTitle"
-                    ).textContent =
-                        "50 Hz Notch Filtered ECG";
-
-                    break;
-
+            for (let x = 0; x <= width; x += 25) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, height);
+                ctx.stroke();
             }
+
+            for (let y = 0; y <= height; y += 25) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(width, y);
+                ctx.stroke();
+            }
+
+            let min = Math.min(...visibleSignal);
+            let max = Math.max(...visibleSignal);
+
+            if (max === min) {
+                max += 1;
+                min -= 1;
+            }
+
+            const padding = 35;
+            const plotWidth = width - 2 * padding;
+            const plotHeight = height - 2 * padding;
+
+            /* DRAW ECG LINE */
+
+            ctx.strokeStyle = "#123f63";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+
+            const step = Math.max(
+                1,
+                Math.ceil(visibleSignal.length / 12000)
+            );
+
+            let first = true;
+
+            for (let i = 0; i < visibleSignal.length; i += step) {
+                const x = padding +
+                    (i / Math.max(1, visibleSignal.length - 1)) *
+                    plotWidth;
+
+                const y = height - padding -
+                    ((visibleSignal[i] - min) / (max - min)) *
+                    plotHeight;
+
+                if (first) {
+                    ctx.moveTo(x, y);
+                    first = false;
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            }
+
+            ctx.stroke();
+
+            /* R-PEAK MARKERS */
+
+            if (ecgAnalysis &&
+                Array.isArray(ecgAnalysis.r_peak_indices)) {
+
+                ctx.fillStyle = "#dc2626";
+
+                ecgAnalysis.r_peak_indices.forEach(index => {
+                    if (index < viewStart || index >= viewEnd) return;
+
+                    const localIndex = index - viewStart;
+
+                    const x = padding +
+                        (localIndex / Math.max(1, visibleSignal.length - 1)) *
+                        plotWidth;
+
+                    const y = height - padding -
+                        ((signal[index] - min) / (max - min)) *
+                        plotHeight;
+
+                    ctx.beginPath();
+                    ctx.arc(x, y, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+            }
+
+            /* DRAG SELECTION */
+
+            if (
+                isSelecting &&
+                dragStartX !== null &&
+                dragCurrentX !== null
+            ) {
+                const left = Math.min(dragStartX, dragCurrentX);
+                const right = Math.max(dragStartX, dragCurrentX);
+
+                ctx.fillStyle = "rgba(18, 63, 99, 0.16)";
+                ctx.fillRect(left, 0, right - left, height);
+            }
+
+            updateZoomStatus();
+        }
+
+        /* ZOOM STATUS */
+
+        function updateZoomStatus() {
+            const status = document.getElementById("zoomStatus");
+
+            if (!originalSignal.length) {
+                status.textContent = "Upload ECG to enable zoom";
+                return;
+            }
+
+            status.textContent =
+                `Viewing ${(viewStart / samplingRate).toFixed(2)}–${(viewEnd / samplingRate).toFixed(2)} sec`;
+        }
+        /* SET VISIBLE WINDOW */
+
+        function setVisibleWindow(start, end) {
+            if (!currentSignal.length) return;
+
+            const total = currentSignal.length;
+
+            const length = Math.max(
+                2,
+                Math.min(total, Math.round(end - start))
+            );
+
+            viewStart = Math.max(
+                0,
+                Math.min(Math.round(start), total - length)
+            );
+
+            viewEnd = viewStart + length;
 
             drawECG(currentSignal);
         }
 
+        /* ZOOM IN / ZOOM OUT */
 
-        /* ----------------------------------------------------
-           DRAW ECG
-        ---------------------------------------------------- */
+        function zoomAt(factor, anchorRatio = 0.5) {
+            if (!currentSignal.length) return;
 
-        function drawECG(signal) {
+            const total = currentSignal.length;
+            const currentLength = viewEnd - viewStart;
 
-            const canvas =
-                document.getElementById(
-                    "ecgCanvas"
-                );
-
-            const rect =
-                canvas.getBoundingClientRect();
-
-            const dpr =
-                window.devicePixelRatio || 1;
-
-            canvas.width =
-                rect.width * dpr;
-
-            canvas.height =
-                rect.height * dpr;
-
-            const ctx =
-                canvas.getContext("2d");
-
-            ctx.scale(dpr, dpr);
-
-            const width =
-                rect.width;
-
-            const height =
-                rect.height;
-
-
-            /* background */
-
-            ctx.fillStyle = "#ffffff";
-
-            ctx.fillRect(
-                0,
-                0,
-                width,
-                height
+            const newLength = Math.max(
+                2,
+                Math.min(total, Math.round(currentLength * factor))
             );
 
+            anchorRatio = Math.max(0, Math.min(1, anchorRatio));
 
-            if (!signal || signal.length === 0) {
-                return;
-            }
+            const anchor = viewStart + currentLength * anchorRatio;
+            const newStart = anchor - newLength * anchorRatio;
 
-
-            /* grid */
-
-            ctx.strokeStyle = "#e8edf2";
-
-            ctx.lineWidth = 1;
-
-            const grid = 25;
-
-            for (
-                let x = 0;
-                x <= width;
-                x += grid
-            ) {
-
-                ctx.beginPath();
-
-                ctx.moveTo(x, 0);
-
-                ctx.lineTo(x, height);
-
-                ctx.stroke();
-
-            }
-
-            for (
-                let y = 0;
-                y <= height;
-                y += grid
-            ) {
-
-                ctx.beginPath();
-
-                ctx.moveTo(0, y);
-
-                ctx.lineTo(width, y);
-
-                ctx.stroke();
-
-            }
-
-
-            /* calculate min/max */
-
-            let min =
-                Math.min(...signal);
-
-            let max =
-                Math.max(...signal);
-
-
-            if (max === min) {
-
-                max += 1;
-                min -= 1;
-
-            }
-
-
-            const padding = 35;
-
-
-            /* waveform */
-
-            ctx.strokeStyle =
-                "#123f63";
-
-            ctx.lineWidth = 2;
-
-            ctx.beginPath();
-
-
-            /*
-               Show maximum ~12000 points.
-        
-               This keeps browser rendering smooth.
-            */
-
-            const maxPoints = 12000;
-
-            const step =
-                Math.max(
-                    1,
-                    Math.ceil(
-                        signal.length /
-                        maxPoints
-                    )
-                );
-
-
-            let first = true;
-
-
-            for (
-                let i = 0;
-                i < signal.length;
-                i += step
-            ) {
-
-                const x =
-                    padding +
-                    (
-                        i /
-                        (signal.length - 1)
-                    ) *
-                    (width - 2 * padding);
-
-
-                const y =
-                    height -
-                    padding -
-                    (
-                        (
-                            signal[i] - min
-                        ) /
-                        (max - min)
-                    ) *
-                    (height - 2 * padding);
-
-
-                if (first) {
-
-                    ctx.moveTo(x, y);
-
-                    first = false;
-
-                } else {
-
-                    ctx.lineTo(x, y);
-
-                }
-
-            }
-
-
-            ctx.stroke();
-
-
-            /* center line */
-
-            const centerY =
-                height / 2;
-
-            ctx.strokeStyle =
-                "#cbd5df";
-
-            ctx.lineWidth = 1;
-
-            ctx.beginPath();
-
-            ctx.moveTo(
-                0,
-                centerY
-            );
-
-            ctx.lineTo(
-                width,
-                centerY
-            );
-
-            ctx.stroke();
-
+            setVisibleWindow(newStart, newStart + newLength);
         }
 
+        /* RESET ZOOM */
 
-        /* ----------------------------------------------------
-           UPDATE STATISTICS
-        ---------------------------------------------------- */
+        function resetZoom() {
+            if (!currentSignal.length) return;
+
+            const total = currentSignal.length;
+
+            const seconds = parseFloat(
+                document.getElementById("windowSize").value
+            ) || 5;
+
+            const samples = Math.min(
+                total,
+                Math.max(2, Math.round(seconds * samplingRate))
+            );
+
+            setVisibleWindow(0, samples);
+        }
+
+        /* MOUSE POSITION TO SAMPLE */
+
+        function canvasXToSample(clientX) {
+            const rect = document.getElementById("ecgCanvas")
+                .getBoundingClientRect();
+
+            const x = Math.max(
+                35,
+                Math.min(rect.width - 35, clientX - rect.left)
+            );
+
+            const ratio = (x - 35) / Math.max(1, rect.width - 70);
+
+            return viewStart + ratio * (viewEnd - viewStart);
+        }
+
+        /* UPDATE STATISTICS */
 
         function updateStats() {
-
-            document.getElementById(
-                "sampleCount"
-            ).textContent =
+            document.getElementById("sampleCount").textContent =
                 originalSignal.length.toLocaleString();
 
-
-            document.getElementById(
-                "rateValue"
-            ).textContent =
+            document.getElementById("rateValue").textContent =
                 samplingRate;
 
+            const duration = originalSignal.length / samplingRate;
 
-            const duration =
-                originalSignal.length /
-                samplingRate;
-
-
-            document.getElementById(
-                "durationValue"
-            ).textContent =
+            document.getElementById("durationValue").textContent =
                 duration.toFixed(2);
-
         }
 
+        /* SIGNAL QUALITY ESTIMATION */
 
-        /* ----------------------------------------------------
-           ANALYZE ECG
-        ---------------------------------------------------- */
+        function assessSignalQuality(values) {
+            if (!values || values.length < 10) {
+                return "Insufficient";
+            }
 
-        document.getElementById(
-            "ecgForm"
-        ).addEventListener(
+            const mean = values.reduce((a, b) => a + b, 0) /
+                values.length;
+
+            const variance = values.reduce(
+                (sum, value) => sum + (value - mean) ** 2,
+                0
+            ) / values.length;
+
+            const sd = Math.sqrt(variance);
+
+            let minValue = Infinity;
+            let maxValue = -Infinity;
+
+            values.forEach(value => {
+                minValue = Math.min(minValue, value);
+                maxValue = Math.max(maxValue, value);
+            });
+
+            const range = maxValue - minValue;
+
+            if (!Number.isFinite(sd) || range === 0) {
+                return "Poor";
+            }
+
+            const amplitude = Math.max(
+                Math.abs(maxValue),
+                Math.abs(minValue),
+                1e-12
+            );
+
+            const clipped = values.filter(
+                value => Math.abs(value) >= amplitude * 0.995
+            ).length / values.length;
+
+            if (clipped > 0.08) return "Poor";
+            if (sd < 1e-8) return "Poor";
+
+            return clipped > 0.02 ? "Fair" : "Approx. good";
+        }
+
+        /* UPDATE ADVANCED ECG METRICS */
+
+        function updateAdvancedMetrics(data) {
+            ecgAnalysis = data;
+
+            const rr = Array.isArray(data.rr_intervals_ms)
+                ? data.rr_intervals_ms
+                : [];
+
+            const validRR = rr.filter(
+                value => value >= 250 && value <= 2500
+            );
+
+            const meanRR = validRR.length
+                ? validRR.reduce((a, b) => a + b, 0) /
+                validRR.length
+                : null;
+
+            const rrSD = validRR.length > 1
+                ? Math.sqrt(
+                    validRR.reduce(
+                        (sum, value) => sum + (value - meanRR) ** 2,
+                        0
+                    ) / (validRR.length - 1)
+                )
+                : null;
+
+            const cv = meanRR && rrSD !== null
+                ? rrSD / meanRR
+                : null;
+
+            const bpm = data.heart_rate_bpm;
+
+            let rhythm = "Not enough beats";
+
+            if (
+                bpm !== null &&
+                bpm !== undefined &&
+                validRR.length >= 3
+            ) {
+                if (cv > 0.20) {
+                    rhythm = "Irregular RR pattern";
+                } else if (bpm < 60) {
+                    rhythm = "Slow rate pattern";
+                } else if (bpm > 100) {
+                    rhythm = "Fast rate pattern";
+                } else {
+                    rhythm = "No major variation detected";
+                }
+            }
+
+            const quality = assessSignalQuality(currentSignal);
+
+            document.getElementById("heartRateValue").textContent =
+                bpm == null ? "-- BPM" : bpm + " BPM";
+
+            document.getElementById("rPeakValue").textContent =
+                data.r_peak_count ?? "--";
+
+            document.getElementById("meanRRValue").textContent =
+                meanRR === null ? "-- ms" :
+                    Math.round(meanRR) + " ms";
+
+            document.getElementById("qualityValue").textContent =
+                quality;
+
+            document.getElementById("rhythmValue").textContent =
+                rhythm;
+
+            data._report = {
+                sampling_rate: samplingRate,
+                samples: originalSignal.length,
+                duration: (
+                    originalSignal.length / samplingRate
+                ).toFixed(2),
+                mean_rr_ms: meanRR === null
+                    ? "N/A" : meanRR.toFixed(1),
+                rr_cv_percent: cv === null
+                    ? "N/A" : (cv * 100).toFixed(1),
+                quality: quality,
+                rhythm_screen: rhythm
+            };
+
+            drawECG(currentSignal);
+        }
+
+        /* ORIGINAL VS FILTERED COMPARISON */
+
+        function drawComparison() {
+            const canvas = document.getElementById("compareCanvas");
+
+            if (!canvas || !originalSignal.length) return;
+
+            const rect = canvas.getBoundingClientRect();
+
+            if (!rect.width) return;
+
+            const dpr = window.devicePixelRatio || 1;
+
+            canvas.width = Math.round(rect.width * dpr);
+            canvas.height = Math.round(rect.height * dpr);
+
+            const ctx = canvas.getContext("2d");
+
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            const width = rect.width;
+            const height = rect.height;
+            const padding = 25;
+
+            ctx.clearRect(0, 0, width, height);
+
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, width, height);
+
+            const count = Math.min(1600, originalSignal.length);
+
+            const stride = Math.max(
+                1,
+                Math.floor(originalSignal.length / count)
+            );
+
+            const raw = [];
+            const filtered = [];
+
+            for (let i = 0; i < originalSignal.length; i += stride) {
+                raw.push(originalSignal[i]);
+                filtered.push(currentSignal[i] ?? originalSignal[i]);
+            }
+
+            const all = raw.concat(filtered);
+
+            const min = Math.min(...all);
+            const max = Math.max(...all);
+            const span = max === min ? 1 : max - min;
+
+            function drawLine(values, color) {
+                ctx.beginPath();
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 1.6;
+
+                values.forEach((value, index) => {
+                    const x = padding +
+                        index / Math.max(1, values.length - 1) *
+                        (width - 2 * padding);
+
+                    const y = height - padding -
+                        (value - min) / span *
+                        (height - 2 * padding);
+
+                    if (index === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                });
+
+                ctx.stroke();
+            }
+
+            drawLine(raw, "#94a3b8");
+            drawLine(filtered, "#0f766e");
+
+            ctx.font = "12px Arial";
+            ctx.fillStyle = "#64748b";
+            ctx.fillText("Original", padding, 16);
+
+            ctx.fillStyle = "#0f766e";
+            ctx.fillText("Filtered", padding + 75, 16);
+        }
+        /* LIVE ECG SIMULATION */
+
+        function makeLiveBeat(t) {
+            const beat = (center, width, amp) =>
+                amp * Math.exp(
+                    -0.5 * ((t - center) / width) ** 2
+                );
+
+            const phase = ((t % 0.8) + 0.8) % 0.8;
+
+            return 0.08 * Math.sin(2 * Math.PI * phase / 0.8)
+                + beat(0.16, 0.035, 0.16)
+                - beat(0.34, 0.012, 0.12)
+                + beat(0.37, 0.009, 1.0)
+                - beat(0.40, 0.012, 0.22)
+                + beat(0.58, 0.065, 0.30);
+        }
+
+        function startLiveECG() {
+            if (liveTimer) return;
+
+            originalSignal = [];
+            currentSignal = [];
+            ecgAnalysis = null;
+
+            samplingRate = 250;
+            viewStart = 0;
+            viewEnd = 1250;
+            livePhase = 0;
+
+            document.getElementById("heartRateValue").textContent =
+                "75 BPM (sim.)";
+
+            document.getElementById("rPeakValue").textContent =
+                "Simulation";
+
+            document.getElementById("meanRRValue").textContent =
+                "800 ms";
+
+            document.getElementById("qualityValue").textContent =
+                "Simulated";
+
+            document.getElementById("rhythmValue").textContent =
+                "Regular (simulated)";
+
+            liveTimer = setInterval(() => {
+                const batch = [];
+
+                for (let i = 0; i < 25; i++) {
+                    batch.push(makeLiveBeat(livePhase / 250));
+                    livePhase++;
+                }
+
+                originalSignal = originalSignal
+                    .concat(batch)
+                    .slice(-5000);
+
+                currentSignal = originalSignal.slice();
+
+                viewEnd = currentSignal.length;
+                viewStart = Math.max(0, viewEnd - 1250);
+
+                drawECG(currentSignal);
+                drawComparison();
+                updateStats();
+
+            }, 100);
+
+            showMessage(
+                "Live educational ECG simulation started.",
+                "success"
+            );
+        }
+
+        function stopLiveECG() {
+            if (liveTimer) {
+                clearInterval(liveTimer);
+                liveTimer = null;
+            }
+        }
+
+        /* ECG FILE UPLOAD AND ANALYSIS */
+
+        document.getElementById("ecgForm").addEventListener(
             "submit",
             async function (event) {
 
                 event.preventDefault();
 
-
                 const file =
-                    document.getElementById(
-                        "ecgFile"
-                    ).files[0];
-
+                    document.getElementById("ecgFile").files[0];
 
                 if (!file) {
-
                     showMessage(
-                        "❌ Please select an ECG file.",
+                        "Please select an ECG file.",
                         "error"
                     );
-
                     return;
                 }
 
+                samplingRate = parseFloat(
+                    document.getElementById("samplingRate").value
+                );
 
-                samplingRate =
-                    parseFloat(
-                        document.getElementById(
-                            "samplingRate"
-                        ).value
-                    );
-
-
-                if (
-                    !samplingRate ||
-                    samplingRate <= 0
-                ) {
-
+                if (!samplingRate || samplingRate <= 0) {
                     samplingRate = 250;
-
                 }
 
+                stopLiveECG();
+                ecgAnalysis = null;
 
                 try {
+                    originalSignal = await readECGFile(file);
 
-                    /*
-                       Read ECG directly in browser.
-                       This guarantees waveform display.
-                    */
+                    currentSignal = originalSignal.slice();
 
-                    originalSignal =
-                        await readECGFile(file);
+                    viewStart = 0;
 
-
-                    currentSignal =
-                        originalSignal.slice();
-
+                    viewEnd = Math.min(
+                        currentSignal.length,
+                        Math.max(
+                            2,
+                            Math.round(
+                                (
+                                    parseFloat(
+                                        document.getElementById("windowSize").value
+                                    ) || 5
+                                ) * samplingRate
+                            )
+                        )
+                    );
 
                     updateStats();
+                    drawECG(currentSignal);
 
-                    drawECG(
-                        currentSignal
-                    );
+                    const formData = new FormData();
 
-
-                    /*
-                       Also send file to Flask backend.
-                       Backend processing can continue normally.
-                    */
-
-                    const formData =
-                        new FormData();
-
-                    formData.append(
-                        "file",
-                        file
-                    );
-
-                    formData.append(
-                        "sampling_rate",
-                        samplingRate
-                    );
-
+                    formData.append("file", file);
+                    formData.append("sampling_rate", samplingRate);
 
                     try {
+                        const response = await fetch("/upload_ecg", {
+                            method: "POST",
+                            body: formData
+                        });
 
-                        await fetch(
-                            "/upload_ecg",
-                            {
-                                method: "POST",
-                                body: formData
-                            }
-                        );
+                        const result = await response.json();
+
+                        if (!response.ok || !result.success) {
+                            throw new Error(
+                                result.error || "ECG analysis failed."
+                            );
+                        }
+
+                        updateAdvancedMetrics(result);
+                        drawComparison();
 
                     } catch (error) {
-
-                        /*
-                           Backend failure should not
-                           stop local waveform display.
-                        */
-
                         console.log(
-                            "Backend upload warning:",
+                            "Backend analysis warning:",
                             error
                         );
 
+                        showMessage(
+                            "ECG loaded, but backend analysis failed: " +
+                            error.message,
+                            "error"
+                        );
+
+                        return;
                     }
 
-
                     showMessage(
-                        "✅ ECG analysis completed successfully!",
+                        "ECG analysis completed successfully!",
                         "success"
                     );
 
+                } catch (error) {
+                    showMessage(
+                        "Error: " + error,
+                        "error"
+                    );
+                }
+            }
+        );
+
+        /* DOWNLOAD PDF REPORT */
+
+        document.getElementById("reportBtn").addEventListener(
+            "click",
+            async function () {
+
+                if (!ecgAnalysis || !ecgAnalysis._report) {
+                    showMessage(
+                        "Please upload and analyze an ECG file first.",
+                        "error"
+                    );
+                    return;
+                }
+
+                const button = this;
+                button.disabled = true;
+                button.textContent = "Generating PDF...";
+
+                try {
+
+                    const payload = {
+                        ...ecgAnalysis._report,
+                        heart_rate_bpm: ecgAnalysis.heart_rate_bpm,
+                        r_peak_count: ecgAnalysis.r_peak_count
+                    };
+
+                    const response = await fetch("/api/ecg/report", {
+                        method: "POST",
+
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        const errorText = await response.text();
+                        throw new Error(errorText || "PDF generation failed.");
+                    }
+
+                    const blob = await response.blob();
+
+                    if (blob.type !== "application/pdf") {
+                        throw new Error("Server did not return a valid PDF.");
+                    }
+
+                    const url = URL.createObjectURL(blob);
+
+                    const link = document.createElement("a");
+                    link.href = url;
+                    link.download = "ECG_Analysis_Report.pdf";
+
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+                    showMessage(
+                        "ECG PDF Report downloaded successfully!",
+                        "success"
+                    );
 
                 } catch (error) {
 
+                    console.error("PDF Error:", error);
+
                     showMessage(
-                        "❌ " + error,
+                        "PDF Error: " + error.message,
                         "error"
                     );
 
-                }
+                } finally {
 
+                    button.disabled = false;
+                    button.textContent = "Download ECG PDF Report";
+
+                }
             }
         );
 
 
-        /* ----------------------------------------------------
-           FILTER BUTTONS
-        ---------------------------------------------------- */
+        /* LIVE ECG BUTTONS */
 
-        document
-            .querySelectorAll(".filter-btn")
-            .forEach(button => {
+        document.getElementById("liveStartBtn").addEventListener(
+            "click",
+            startLiveECG
+        );
 
-                button.addEventListener(
-                    "click",
-                    function () {
+        document.getElementById("liveStopBtn").addEventListener(
+            "click",
+            function () {
+                stopLiveECG();
 
-                        document
-                            .querySelectorAll(".filter-btn")
-                            .forEach(btn => {
-
-                                btn.classList.remove(
-                                    "active"
-                                );
-
-                            });
-
-
-                        this.classList.add(
-                            "active"
-                        );
-
-
-                        const filter =
-                            this.dataset.filter;
-
-
-                        applyFilter(filter);
-
-                    }
-
+                showMessage(
+                    "Live ECG simulation stopped.",
+                    "success"
                 );
+            }
+        );
 
-            });
+        /* FILTER BUTTONS */
 
+        document.querySelectorAll(".filter-btn").forEach(
+            button => {
 
-        /* ----------------------------------------------------
-           WINDOW RESIZE
-        ---------------------------------------------------- */
+                button.addEventListener("click", function () {
 
-        window.addEventListener(
-            "resize",
+                    document.querySelectorAll(".filter-btn")
+                        .forEach(btn => {
+                            btn.classList.remove("active");
+                        });
+
+                    this.classList.add("active");
+
+                    applyFilter(this.dataset.filter);
+                });
+            }
+        );
+
+        /* ZOOM BUTTONS */
+
+        document.getElementById("zoomInBtn").addEventListener(
+            "click",
+            () => zoomAt(0.5)
+        );
+
+        document.getElementById("zoomOutBtn").addEventListener(
+            "click",
+            () => zoomAt(2)
+        );
+
+        /* EARLIER */
+
+        document.getElementById("earlierBtn").addEventListener(
+            "click",
             function () {
 
-                if (currentSignal.length) {
+                if (!currentSignal.length) return;
 
-                    drawECG(
-                        currentSignal
-                    );
+                const length = viewEnd - viewStart;
+                const start = viewStart - length * 0.8;
 
-                }
-
+                setVisibleWindow(start, start + length);
             }
         );
+
+        /* LATER */
+
+        document.getElementById("laterBtn").addEventListener(
+            "click",
+            function () {
+
+                if (!currentSignal.length) return;
+
+                const length = viewEnd - viewStart;
+                const start = viewStart + length * 0.8;
+
+                setVisibleWindow(start, start + length);
+            }
+        );
+
+        /* RESET ZOOM */
+
+        document.getElementById("resetZoomBtn").addEventListener(
+            "click",
+            resetZoom
+        );
+
+        /* WINDOW SIZE */
+
+        document.getElementById("windowSize").addEventListener(
+            "change",
+            resetZoom
+        );
+
+        const ecgCanvas =
+            document.getElementById("ecgCanvas");
+
+        /* MOUSE WHEEL ZOOM */
+
+        ecgCanvas.addEventListener(
+            "wheel",
+            function (event) {
+
+                if (!currentSignal.length) return;
+
+                event.preventDefault();
+
+                const sample =
+                    canvasXToSample(event.clientX);
+
+                const ratio =
+                    (sample - viewStart) /
+                    Math.max(1, viewEnd - viewStart);
+
+                zoomAt(
+                    event.deltaY < 0 ? 0.7 : 1.4,
+                    ratio
+                );
+            },
+            { passive: false }
+        );
+
+        /* SELECT GRAPH AREA */
+
+        ecgCanvas.addEventListener(
+            "pointerdown",
+            function (event) {
+
+                if (!currentSignal.length) return;
+
+                const rect = ecgCanvas.getBoundingClientRect();
+
+                isSelecting = true;
+
+                dragStartX = Math.max(
+                    35,
+                    Math.min(
+                        rect.width - 35,
+                        event.clientX - rect.left
+                    )
+                );
+
+                dragCurrentX = dragStartX;
+
+                ecgCanvas.setPointerCapture(event.pointerId);
+
+                drawECG(currentSignal);
+            }
+        );
+
+        /* DRAG GRAPH */
+
+        ecgCanvas.addEventListener(
+            "pointermove",
+            function (event) {
+
+                if (!isSelecting) return;
+
+                const rect = ecgCanvas.getBoundingClientRect();
+
+                dragCurrentX = Math.max(
+                    35,
+                    Math.min(
+                        rect.width - 35,
+                        event.clientX - rect.left
+                    )
+                );
+
+                drawECG(currentSignal);
+            }
+        );
+
+        /* RELEASE MOUSE */
+
+        function finishSelection() {
+
+            if (!isSelecting) return;
+
+            isSelecting = false;
+
+            const rect =
+                ecgCanvas.getBoundingClientRect();
+
+            const left = Math.min(
+                dragStartX,
+                dragCurrentX
+            );
+
+            const right = Math.max(
+                dragStartX,
+                dragCurrentX
+            );
+
+            if (right - left > 8) {
+
+                const plotWidth =
+                    Math.max(1, rect.width - 70);
+
+                const startRatio =
+                    (left - 35) / plotWidth;
+
+                const endRatio =
+                    (right - 35) / plotWidth;
+
+                const oldStart = viewStart;
+                const oldLength = viewEnd - viewStart;
+
+                const newStart =
+                    oldStart + startRatio * oldLength;
+
+                const newEnd =
+                    oldStart + endRatio * oldLength;
+
+                dragStartX = null;
+                dragCurrentX = null;
+
+                setVisibleWindow(
+                    newStart,
+                    Math.max(newStart + 2, newEnd)
+                );
+
+            } else {
+
+                dragStartX = null;
+                dragCurrentX = null;
+
+                drawECG(currentSignal);
+            }
+        }
+
+        ecgCanvas.addEventListener(
+            "pointerup",
+            finishSelection
+        );
+
+        ecgCanvas.addEventListener(
+            "pointercancel",
+            finishSelection
+        );
+
+        /* WINDOW RESIZE */
+
+        window.addEventListener("resize", function () {
+
+            if (currentSignal.length) {
+                drawECG(currentSignal);
+                drawComparison();
+            }
+
+        });
 
     </script>
 

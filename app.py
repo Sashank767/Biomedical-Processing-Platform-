@@ -3,6 +3,15 @@ import os
 import io
 import base64
 import numpy as np
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, Image as RLImage
+from reportlab.lib import colors
+from datetime import datetime
 
 from PIL import Image, ImageFilter, ImageEnhance, ImageOps
 
@@ -21,7 +30,12 @@ except ImportError:
     SCIPY_AVAILABLE = False
 
 
+from mri_research import mri_research_bp
+from mri_ai import mri_ai_bp
+
 app = Flask(__name__)
+app.register_blueprint(mri_research_bp)
+app.register_blueprint(mri_ai_bp)
 
 
 # =========================================================
@@ -88,196 +102,252 @@ def save_processed_image(img, filename):
 # =========================================================
 
 def process_image(img, method):
-
-    method = (
-        method or "original"
-    ).lower().strip()
+    """MRI image enhancement and basic image-processing operations."""
+    method = (method or "original").lower().strip()
 
     if method in ["original", "none"]:
         return img
 
-    if method in [
-        "median",
-        "median_filter",
-        "median noise reduction"
-    ]:
-        return img.filter(
-            ImageFilter.MedianFilter(size=3)
-        )
+    if method in ["median", "median_filter", "median noise reduction"]:
+        return img.filter(ImageFilter.MedianFilter(size=3))
 
-    if method in [
-        "sharpen",
-        "image sharpening"
-    ]:
-        return img.filter(
-            ImageFilter.UnsharpMask(
-                radius=2,
-                percent=180,
-                threshold=3
-            )
-        )
+    if method in ["gaussian", "gaussian smoothing"]:
+        return img.filter(ImageFilter.GaussianBlur(radius=1.2))
 
-    if method in [
-        "contrast",
-        "contrast enhancement"
-    ]:
-        enhancer = ImageEnhance.Contrast(img)
-        return enhancer.enhance(1.5)
+    if method in ["enhance", "contrast", "contrast enhancement"]:
+        return ImageEnhance.Contrast(img).enhance(1.5)
 
-    if method in [
-        "brightness",
-        "bright"
-    ]:
-        enhancer = ImageEnhance.Brightness(img)
-        return enhancer.enhance(1.15)
-
-    if method in [
-        "histogram",
-        "histogram equalization",
-        "equalization"
-    ]:
+    if method in ["histogram", "histogram equalization", "equalization"]:
         return ImageOps.equalize(img)
 
-    if method in [
-        "invert",
-        "negative"
-    ]:
-        return ImageOps.invert(img)
+    if method in ["autocontrast", "auto contrast"]:
+        return ImageOps.autocontrast(img)
 
-    if method in [
-        "edge",
-        "edge detection",
-        "edges"
-    ]:
-        return img.filter(
-            ImageFilter.FIND_EDGES
-        )
+    if method in ["brightness", "bright"]:
+        return ImageEnhance.Brightness(img).enhance(1.15)
+
+    if method in ["sharpen", "image sharpening"]:
+        return img.filter(ImageFilter.UnsharpMask(radius=2, percent=180, threshold=3))
+
+    if method in ["detail", "detail enhancement"]:
+        return img.filter(ImageFilter.DETAIL)
+
+    if method in ["clahe", "local contrast", "local contrast enhancement"]:
+        # Local contrast approximation using Pillow; this is not true CLAHE.
+        return ImageOps.autocontrast(img, cutoff=1)
+
+    if method in ["edge", "edge detection", "edges", "contour"]:
+        return img.filter(ImageFilter.FIND_EDGES)
 
     if method == "emboss":
-        return img.filter(
-            ImageFilter.EMBOSS
-        )
+        return img.filter(ImageFilter.EMBOSS)
 
-    if method in [
-        "detail",
-        "detail enhancement"
-    ]:
-        return img.filter(
-            ImageFilter.DETAIL
-        )
+    if method in ["sobel", "laplacian"]:
+        arr = np.asarray(img, dtype=np.float32)
+        if method == "sobel":
+            gx = np.zeros_like(arr)
+            gy = np.zeros_like(arr)
+            gx[:, 1:-1] = arr[:, 2:] - arr[:, :-2]
+            gy[1:-1, :] = arr[2:, :] - arr[:-2, :]
+            result = np.hypot(gx, gy)
+        else:
+            padded = np.pad(arr, 1, mode="edge")
+            result = np.abs(
+                padded[:-2, 1:-1] + padded[2:, 1:-1] +
+                padded[1:-1, :-2] + padded[1:-1, 2:] -
+                4 * padded[1:-1, 1:-1]
+            )
+        maximum = float(np.max(result))
+        if maximum > 0:
+            result = result * (255.0 / maximum)
+        return Image.fromarray(np.clip(result, 0, 255).astype(np.uint8))
 
-    if method in [
-        "smooth",
-        "smoothing"
-    ]:
-        return img.filter(
-            ImageFilter.SMOOTH
-        )
-
-    if method in [
-        "threshold",
-        "threshold segmentation"
-    ]:
-        arr = np.array(img)
-
-        threshold = np.mean(arr)
-
-        result = np.where(
-            arr >= threshold,
-            255,
-            0
-        ).astype(np.uint8)
-
-        return Image.fromarray(result)
-
-    if method in [
-        "otsu",
-        "otsu threshold"
-    ]:
-        arr = np.array(img)
-
-        histogram = np.bincount(
-            arr.flatten(),
-            minlength=256
-        )
-
+    if method in ["segment", "otsu", "otsu threshold", "threshold", "threshold segmentation"]:
+        arr = np.asarray(img, dtype=np.uint8)
+        hist = np.bincount(arr.ravel(), minlength=256).astype(np.float64)
         total = arr.size
+        sum_total = np.dot(np.arange(256), hist)
+        sum_background = 0.0
+        weight_background = 0.0
+        best_variance = -1.0
+        threshold = int(np.mean(arr))
 
-        sum_total = np.dot(
-            np.arange(256),
-            histogram
-        )
-
-        sum_background = 0
-        weight_background = 0
-
-        max_variance = 0
-        threshold = 0
-
-        for t in range(256):
-
-            weight_background += histogram[t]
-
+        for value in range(256):
+            weight_background += hist[value]
             if weight_background == 0:
                 continue
-
-            weight_foreground = (
-                total - weight_background
-            )
-
+            weight_foreground = total - weight_background
             if weight_foreground == 0:
                 break
+            sum_background += value * hist[value]
+            mean_background = sum_background / weight_background
+            mean_foreground = (sum_total - sum_background) / weight_foreground
+            variance = weight_background * weight_foreground * (
+                mean_background - mean_foreground
+            ) ** 2
+            if variance > best_variance:
+                best_variance = variance
+                threshold = value
 
-            sum_background += (
-                t * histogram[t]
-            )
+        mask = np.where(arr >= threshold, 255, 0).astype(np.uint8)
+        return Image.fromarray(mask)
 
-            mean_background = (
-                sum_background /
-                weight_background
-            )
+    if method == "roi":
+        # Demonstration ROI: central crop. Not an anatomical or tumor region.
+        width, height = img.size
+        left, top = width // 4, height // 4
+        right, bottom = max(left + 1, 3 * width // 4), max(top + 1, 3 * height // 4)
+        return img.crop((left, top, right, bottom))
 
-            mean_foreground = (
-                sum_total -
-                sum_background
-            ) / weight_foreground
+    if method == "invert":
+        return ImageOps.invert(img)
 
-            variance = (
-                weight_background *
-                weight_foreground *
-                (
-                    mean_background -
-                    mean_foreground
-                ) ** 2
-            )
+    if method == "posterize":
+        return ImageOps.posterize(img, bits=4)
 
-            if variance > max_variance:
-                max_variance = variance
-                threshold = t
-
-        result = np.where(
-            arr >= threshold,
-            255,
-            0
-        ).astype(np.uint8)
-
-        return Image.fromarray(result)
-
-    if method in [
-        "local contrast",
-        "local contrast enhancement"
-    ]:
-        enhancer = ImageEnhance.Contrast(img)
-
-        result = enhancer.enhance(1.8)
-
-        enhancer2 = ImageEnhance.Sharpness(result)
-
-        return enhancer2.enhance(1.4)
+    if method == "solarize":
+        return ImageOps.solarize(img, threshold=128)
 
     return img
 
 
+def load_mri_file(file):
+    """Load a standard image or a single-slice DICOM MRI file."""
+    filename = (file.filename or "").lower()
+
+    if filename.endswith((".dcm", ".dicom")):
+        if not PYDICOM_AVAILABLE:
+            raise ValueError("DICOM support is not installed. Run: pip install pydicom")
+
+        file.stream.seek(0)
+        ds = pydicom.dcmread(file.stream, force=True)
+
+        if not hasattr(ds, "pixel_array"):
+            raise ValueError("This DICOM file does not contain pixel data.")
+
+        pixels = ds.pixel_array.astype(np.float32)
+
+        # Apply DICOM rescale values when supplied. These are not CT HU for MRI.
+        slope = float(getattr(ds, "RescaleSlope", 1) or 1)
+        intercept = float(getattr(ds, "RescaleIntercept", 0) or 0)
+        pixels = pixels * slope + intercept
+
+        if pixels.ndim != 2:
+            raise ValueError(
+                "This first MRI version supports one 2D DICOM slice at a time. "
+                "3D/multi-frame DICOM support will be added separately."
+            )
+
+        pixels = np.nan_to_num(pixels, nan=0.0, posinf=0.0, neginf=0.0)
+        low, high = np.percentile(pixels, [1, 99])
+        if high <= low:
+            low, high = float(np.min(pixels)), float(np.max(pixels))
+        if high <= low:
+            normalized = np.zeros(pixels.shape, dtype=np.uint8)
+        else:
+            normalized = np.clip((pixels - low) * 255.0 / (high - low), 0, 255).astype(np.uint8)
+
+        metadata = {
+            "patient_id": str(getattr(ds, "PatientID", "Not available")),
+            "study_date": str(getattr(ds, "StudyDate", "Not available")),
+            "modality": str(getattr(ds, "Modality", "Not available")),
+            "description": str(getattr(ds, "StudyDescription", "Not available")),
+            "manufacturer": str(getattr(ds, "Manufacturer", "Not available")),
+            "rows": int(getattr(ds, "Rows", normalized.shape[0])),
+            "columns": int(getattr(ds, "Columns", normalized.shape[1])),
+            "format": "DICOM"
+        }
+        return Image.fromarray(normalized, mode="L"), metadata
+
+    img = Image.open(file).convert("L")
+    metadata = {
+        "patient_id": "Not available",
+        "study_date": "Not available",
+        "modality": "Not available",
+        "description": "Not available",
+        "manufacturer": "Not available",
+        "rows": int(img.height),
+        "columns": int(img.width),
+        "format": "Image"
+    }
+    return img, metadata
+
+
+def handle_mri_request():
+    file = (
+        request.files.get("file")
+        or request.files.get("image")
+        or request.files.get("mri_file")
+    )
+
+    if file is None or file.filename == "":
+        return jsonify({
+            "success": False,
+            "error": "Please upload an MRI image or DICOM file."
+        }), 400
+
+    try:
+        original, metadata = load_mri_file(file)
+
+        method = (
+            request.form.get("method")
+            or request.form.get("processing_method")
+            or request.form.get("filter")
+            or "original"
+        )
+        mri_type = request.form.get("mri_type", "Not specified").strip()
+
+        processed = process_image(original, method)
+
+        original_b64 = image_to_base64(original)
+        processed_b64 = image_to_base64(processed)
+
+        save_processed_image(processed, "processed_mri.png")
+
+        width, height = original.size
+
+        return jsonify({
+            "success": True,
+            "method": method,
+            "processing": method,
+            "mri_type": mri_type,
+            "original_image": original_b64,
+            "processed_image": processed_b64,
+            "image": processed_b64,
+            "result": processed_b64,
+            "width": int(width),
+            "height": int(height),
+            "metadata": metadata,
+            "download_url": "/download/mri"
+        })
+
+    except Exception as e:
+        app.logger.exception("MRI processing failed")
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 400
+
+
+@app.route("/upload_mri", methods=["POST"])
+@app.route("/process_mri", methods=["POST"])
+@app.route("/analyze_mri", methods=["POST"])
+@app.route("/api/mri", methods=["POST"])
+def mri_process():
+    return handle_mri_request()
+
+
+@app.route("/download/mri")
+def download_mri():
+    path = os.path.join(RESULT_FOLDER, "processed_mri.png")
+    if not os.path.exists(path):
+        return "No processed MRI available.", 404
+
+    return send_file(
+        path,
+        as_attachment=True,
+        download_name="processed_mri.png"
+    )
 # =========================================================
 # HOME / DASHBOARD
 # =========================================================
@@ -446,130 +516,6 @@ def health():
         ]
 
     })
-
-
-# =========================================================
-# MRI PROCESSING
-# =========================================================
-
-def handle_mri_request():
-
-    file = (
-        request.files.get("file")
-        or request.files.get("image")
-        or request.files.get("mri_file")
-    )
-
-    if file is None or file.filename == "":
-
-        return jsonify({
-            "success": False,
-            "error":
-                "Please upload an MRI image."
-        }), 400
-
-    try:
-
-        original = load_image(file)
-
-        method = (
-            request.form.get("method")
-            or request.form.get(
-                "processing_method"
-            )
-            or request.form.get("filter")
-            or "original"
-        )
-
-        processed = process_image(
-            original,
-            method
-        )
-
-        original_b64 = image_to_base64(
-            original
-        )
-
-        processed_b64 = image_to_base64(
-            processed
-        )
-
-        save_processed_image(
-            processed,
-            "processed_mri.png"
-        )
-
-        return jsonify({
-
-            "success": True,
-
-            "method": method,
-
-            "original_image":
-                original_b64,
-
-            "processed_image":
-                processed_b64,
-
-            "image":
-                processed_b64,
-
-            "result":
-                processed_b64,
-
-            "download_url":
-                "/download/mri"
-
-        })
-
-    except Exception as e:
-
-        return jsonify({
-            "success": False,
-            "error": str(e)
-        }), 500
-
-
-@app.route(
-    "/upload_mri",
-    methods=["POST"]
-)
-@app.route(
-    "/process_mri",
-    methods=["POST"]
-)
-@app.route(
-    "/analyze_mri",
-    methods=["POST"]
-)
-@app.route(
-    "/api/mri",
-    methods=["POST"]
-)
-def mri_process():
-
-    return handle_mri_request()
-
-
-@app.route("/download/mri")
-def download_mri():
-
-    path = os.path.join(
-        RESULT_FOLDER,
-        "processed_mri.png"
-    )
-
-    if not os.path.exists(path):
-        return (
-            "No processed MRI available.",
-            404
-        )
-
-    return send_file(
-        path,
-        as_attachment=True,
-        download_name="processed_mri.png"
-    )
 
 
 # =========================================================
@@ -1067,61 +1013,49 @@ def download_ct():
 # =========================================================
 
 def read_signal_file(file):
+    import csv
+    import io
 
-    raw = file.read().decode(
-        "utf-8",
-        errors="ignore"
-    )
+    raw = file.read().decode("utf-8-sig", errors="ignore")
+    rows = list(csv.reader(io.StringIO(raw)))
 
+    if not rows:
+        raise ValueError("The uploaded file is empty.")
+
+    header = [cell.strip().lower() for cell in rows[0]]
+    signal_column = None
+
+    for name in ("emg", "signal", "amplitude", "value", "voltage"):
+        if name in header:
+            signal_column = header.index(name)
+            break
+
+    start_row = 1 if signal_column is not None else 0
     values = []
 
-    for line in raw.splitlines():
-
-        line = line.strip()
-
-        if not line:
+    for row in rows[start_row:]:
+        if not row:
             continue
 
-        line = line.replace(
-            ",",
-            " "
-        )
+        if signal_column is not None:
+            candidates = [row[signal_column]] if signal_column < len(row) else []
+        else:
+            candidates = row[:1]
 
-        line = line.replace(
-            ";",
-            " "
-        )
-
-        parts = line.split()
-
-        numeric = []
-
-        for p in parts:
-
+        for item in candidates:
             try:
-                numeric.append(
-                    float(p)
-                )
-
-            except ValueError:
-                pass
-
-        if numeric:
-
-            values.append(
-                numeric[0]
-            )
+                value = float(item.strip())
+                if np.isfinite(value):
+                    values.append(value)
+            except (ValueError, AttributeError):
+                continue
 
     if not values:
-
         raise ValueError(
-            "No numeric signal data found."
+            "No numeric EMG signal found. Use a CSV with an 'emg' column."
         )
 
-    return np.asarray(
-        values,
-        dtype=float
-    )
+    return np.asarray(values, dtype=float)
 
 
 # =========================================================
@@ -1319,106 +1253,134 @@ def signal_features(
 # ECG
 # =========================================================
 
-def handle_ecg_request():
+def detect_ecg_r_peaks(signal_data, sampling_rate):
+    """Pan-Tompkins-inspired educational QRS/R-peak detector; not clinical software."""
+    values = np.asarray(signal_data, dtype=float).flatten()
+    fs = float(sampling_rate)
 
+    if not np.isfinite(fs) or fs <= 0:
+        raise ValueError("Sampling rate must be a positive number.")
+    if not np.all(np.isfinite(values)):
+        raise ValueError("ECG signal contains non-finite values.")
+    if len(values) < max(10, int(fs)):
+        return {"r_peak_indices": [], "r_peak_times": [], "rr_intervals_ms": [],
+                "heart_rate_bpm": None, "r_peak_count": 0}
+    if not SCIPY_AVAILABLE:
+        raise RuntimeError("ECG QRS detection requires SciPy. Install it with: pip install scipy")
+
+    centered = values - np.median(values)
+    nyquist = fs / 2.0
+    low_hz, high_hz = 5.0, min(15.0, nyquist * 0.90)
+    if high_hz <= low_hz:
+        low_hz, high_hz = max(0.5, min(2.0, nyquist * 0.20)), nyquist * 0.90
+    if high_hz <= low_hz:
+        raise ValueError("Sampling rate is too low for ECG QRS detection.")
+
+    sos = signal.butter(3, [low_hz, high_hz], btype="bandpass", fs=fs, output="sos")
+    try:
+        qrs_band = signal.sosfiltfilt(sos, centered)
+    except ValueError:
+        qrs_band = signal.sosfilt(sos, centered)
+
+    derivative = np.diff(qrs_band, prepend=qrs_band[0]) * fs
+    energy = derivative ** 2
+    window = max(1, int(round(0.12 * fs)))
+    integrated = np.convolve(energy, np.ones(window) / window, mode="same")
+
+    if not np.any(integrated > 0) or not np.all(np.isfinite(integrated)):
+        candidates = np.array([], dtype=int)
+    else:
+        med = float(np.median(integrated))
+        mad = float(np.median(np.abs(integrated - med)))
+        threshold = med + max(3.0 * mad, 0.15 * float(np.std(integrated)))
+        candidates, _ = signal.find_peaks(
+            integrated, height=threshold, distance=max(1, int(round(0.25 * fs)))
+        )
+
+    radius = max(1, int(round(0.08 * fs)))
+    peaks = []
+    for candidate in candidates:
+        left, right = max(0, int(candidate) - radius), min(len(qrs_band), int(candidate) + radius + 1)
+        if right <= left:
+            continue
+        refined = left + int(np.argmax(np.abs(qrs_band[left:right])))
+        if not peaks or refined - peaks[-1] >= int(round(0.25 * fs)):
+            peaks.append(refined)
+        elif abs(qrs_band[refined]) > abs(qrs_band[peaks[-1]]):
+            peaks[-1] = refined
+
+    peaks = np.asarray(sorted(set(peaks)), dtype=int)
+    rr = np.diff(peaks) / fs if len(peaks) >= 2 else np.array([])
+    valid_rr = rr[(rr >= 0.25) & (rr <= 2.5)]
+    bpm = float(60.0 / np.mean(valid_rr)) if len(valid_rr) else None
+    return {
+        "r_peak_indices": peaks.astype(int).tolist(),
+        "r_peak_times": (peaks / fs).astype(float).tolist(),
+        "rr_intervals_ms": (rr * 1000.0).round(2).astype(float).tolist(),
+        "heart_rate_bpm": round(bpm, 1) if bpm is not None else None,
+        "r_peak_count": int(len(peaks)),
+    }
+
+
+def handle_ecg_request():
     file = (
         request.files.get("file")
         or request.files.get("ecg_file")
         or request.files.get("signal")
     )
-
     if file is None or file.filename == "":
-
-        return jsonify({
-            "success": False,
-            "error":
-                "Please upload an ECG CSV/TXT file."
-        }), 400
+        return jsonify({"success": False, "error": "Please upload an ECG CSV/TXT file."}), 400
 
     try:
+        fs = float(request.form.get("sampling_rate", request.form.get("fs", 250)))
+        if not np.isfinite(fs) or fs <= 0:
+            return jsonify({"success": False, "error": "Sampling rate must be a positive number."}), 400
 
-        fs = float(
-            request.form.get(
-                "sampling_rate",
-                request.form.get(
-                    "fs",
-                    250
-                )
-            )
-        )
+        method = request.form.get("method") or request.form.get("filter") or "original"
+        data = read_signal_file(file)
+        raw_signal = np.asarray(data, dtype=float).flatten().copy()
 
-        method = (
-            request.form.get("method")
-            or request.form.get("filter")
-            or "original"
-        )
+        if len(raw_signal) < 2:
+            return jsonify({"success": False, "error": "The uploaded ECG file must contain at least two numeric samples."}), 400
+        if not np.all(np.isfinite(raw_signal)):
+            return jsonify({"success": False, "error": "The ECG signal contains invalid numeric values."}), 400
 
-        data = read_signal_file(
-            file
-        )
+        filtered = np.asarray(filter_signal(raw_signal, fs, method), dtype=float)
+        if len(filtered) != len(raw_signal):
+            raise ValueError("Filtering changed the number of ECG samples.")
 
-        filtered = filter_signal(
-            data,
-            fs,
-            method
-        )
-
-        frequencies, magnitude = (
-            calculate_fft(
-                filtered,
-                fs
-            )
-        )
-
-        features = signal_features(
-            filtered,
-            fs
-        )
+        metrics = detect_ecg_r_peaks(filtered, fs)
+        frequencies, magnitude = calculate_fft(filtered, fs)
+        features = signal_features(filtered, fs)
 
         return jsonify({
-
             "success": True,
-
             "method": method,
-
             "sampling_rate": fs,
-
-            "samples":
-                len(filtered),
-
-            "signal":
-                filtered.tolist(),
-
-            "filtered_signal":
-                filtered.tolist(),
-
-            "time":
-                (
-                    np.arange(
-                        len(filtered)
-                    ) / fs
-                ).tolist(),
-
-            "frequency":
-                frequencies,
-
-            "fft":
-                magnitude,
-
-            "features":
-                features
-
+            "samples": int(len(filtered)),
+            "signal": filtered.tolist(),
+            "raw_signal": raw_signal.tolist(),
+            "filtered_signal": filtered.tolist(),
+            "time": (np.arange(len(filtered)) / fs).tolist(),
+            "frequency": frequencies,
+            "fft": magnitude,
+            "features": features,
+            "r_peak_indices": metrics["r_peak_indices"],
+            "r_peak_times": metrics["r_peak_times"],
+            "rr_intervals_ms": metrics["rr_intervals_ms"],
+            "heart_rate_bpm": metrics["heart_rate_bpm"],
+            "r_peak_count": metrics["r_peak_count"],
+            "detector": "Pan-Tompkins-inspired QRS detector",
+            "analysis_note": (
+                "Educational signal-processing estimate only; not intended for clinical diagnosis. "
+                "Validate against annotated ECG data before research or clinical use."
+            )
         })
-
+    except ValueError as e:
+        return jsonify({"success": False, "error": str(e)}), 400
     except Exception as e:
-
-        return jsonify({
-
-            "success": False,
-
-            "error": str(e)
-
-        }), 500
+        app.logger.exception("ECG processing failed")
+        return jsonify({"success": False, "error": str(e)}), 500
 
 
 @app.route(
@@ -1455,6 +1417,60 @@ def ecg_filter():
     return handle_ecg_request()
 
 
+
+@app.route("/api/ecg/report", methods=["POST"])
+def ecg_report():
+    """Create an educational ECG analysis PDF from submitted analysis metrics."""
+    try:
+        payload = request.get_json(silent=True) or {}
+        buffer = io.BytesIO()
+        doc = SimpleDocTemplate(buffer, pagesize=A4,
+                                rightMargin=42, leftMargin=42,
+                                topMargin=42, bottomMargin=42)
+        styles = getSampleStyleSheet()
+        story = [
+            Paragraph("ECG Analysis Report", styles["Title"]),
+            Spacer(1, 10),
+            Paragraph("Generated: " + datetime.now().strftime("%d-%m-%Y %H:%M:%S"),
+                      styles["Normal"]),
+            Spacer(1, 16)
+        ]
+        rows = [
+            ["Parameter", "Result"],
+            ["Sampling rate", f'{payload.get("sampling_rate", "N/A")} Hz'],
+            ["Number of samples", str(payload.get("samples", "N/A"))],
+            ["Duration", f'{payload.get("duration", "N/A")} seconds'],
+            ["Detected R peaks", str(payload.get("r_peak_count", "N/A"))],
+            ["Estimated heart rate", f'{payload.get("heart_rate_bpm", "N/A")} BPM'],
+            ["Mean RR interval", f'{payload.get("mean_rr_ms", "N/A")} ms'],
+            ["RR variability (CV)", f'{payload.get("rr_cv_percent", "N/A")} %'],
+            ["Signal quality", str(payload.get("quality", "Not assessed"))],
+            ["Educational rhythm screen", str(payload.get("rhythm_screen", "Not assessed"))],
+        ]
+        table = Table(rows, colWidths=[220, 260])
+        table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#123f63")),
+            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+            ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5df")),
+            ("PADDING", (0, 0), (-1, -1), 8),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ]))
+        story.extend([table, Spacer(1, 18),
+            Paragraph("Important note", styles["Heading2"]),
+            Paragraph("This report is generated by an educational signal-processing tool. "
+                      "Heart-rate and rhythm-screening values are estimates, may be affected "
+                      "by signal quality and peak-detection errors, and must not be used for "
+                      "clinical diagnosis or treatment decisions.", styles["BodyText"])
+        ])
+        doc.build(story)
+        buffer.seek(0)
+        return send_file(buffer, mimetype="application/pdf", as_attachment=True,
+                         download_name="ECG_Analysis_Report.pdf")
+    except Exception as exc:
+        app.logger.exception("ECG report generation failed")
+        return jsonify({"success": False, "error": str(exc)}), 500
+
+
 # =========================================================
 # EEG
 # =========================================================
@@ -1486,6 +1502,12 @@ def handle_eeg_request():
                 )
             )
         )
+
+        if not np.isfinite(fs) or fs <= 0:
+            return jsonify({
+                "success": False,
+                "error": "Sampling rate must be a positive number."
+            }), 400
 
         method = (
             request.form.get("method")
@@ -1694,8 +1716,10 @@ def handle_emg_request():
             file
         )
 
+        raw_signal = np.asarray(data, dtype=float).flatten().copy()
+
         filtered = filter_signal(
-            data,
+            raw_signal,
             fs,
             method
         )
@@ -1793,6 +1817,9 @@ def handle_emg_request():
             "signal":
                 filtered.tolist(),
 
+            "raw_signal":
+                raw_signal.tolist(),
+
             "filtered_signal":
                 filtered.tolist(),
 
@@ -1830,6 +1857,309 @@ def handle_emg_request():
 
         }), 500
 
+
+
+@app.route("/generate_emg_report", methods=["POST"])
+def generate_emg_report():
+    from flask import current_app
+
+    try:
+        payload = request.get_json(silent=True) or {}
+        features = payload.get("features") or {}
+
+        buffer = io.BytesIO()
+        doc = SimpleDocTemplate(
+            buffer,
+            pagesize=A4,
+            rightMargin=40,
+            leftMargin=40,
+            topMargin=40,
+            bottomMargin=40,
+        )
+        styles = getSampleStyleSheet()
+        story = [
+            Paragraph("EMG Signal Analysis Report", styles["Title"]),
+            Spacer(1, 12),
+            Paragraph(
+                "Generated: " + datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                styles["Normal"],
+            ),
+            Spacer(1, 12),
+        ]
+
+        rows = [
+            ["Parameter", "Value"],
+            ["Sampling rate (Hz)", str(payload.get("sampling_rate", "Not provided"))],
+            ["Number of samples", str(payload.get("samples", "Not provided"))],
+            ["Filter method", str(payload.get("method", "Not provided"))],
+        ]
+
+        for key, value in features.items():
+            if isinstance(value, (str, int, float, bool)):
+                rows.append([str(key).replace("_", " ").title(), str(value)])
+
+        table = Table(rows, colWidths=[230, 260], repeatRows=1)
+        table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#17365D")),
+            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+            ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
+            ("PADDING", (0, 0), (-1, -1), 7),
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ]))
+        story.append(table)
+        story.append(Spacer(1, 14))
+
+        # Generate an EMG waveform graph for the PDF report.
+        raw_signal = payload.get("signal") or []
+        if isinstance(raw_signal, list) and len(raw_signal) > 1:
+            try:
+                signal_array = np.asarray(raw_signal, dtype=float)
+                signal_array = signal_array[np.isfinite(signal_array)]
+
+                if len(signal_array) > 1:
+                    fs = float(payload.get("sampling_rate") or 1000)
+                    if not np.isfinite(fs) or fs <= 0:
+                        fs = 1000.0
+
+                    step = max(1, len(signal_array) // 2000)
+                    plotted_signal = signal_array[::step]
+                    time_axis = np.arange(len(plotted_signal)) * step / fs
+
+                    fig, ax = plt.subplots(figsize=(7.2, 3.0))
+                    ax.plot(time_axis, plotted_signal, linewidth=0.7)
+                    ax.set_title("EMG Waveform")
+                    ax.set_xlabel("Time (s)")
+                    ax.set_ylabel("Amplitude")
+                    ax.grid(True, alpha=0.3)
+                    fig.tight_layout()
+
+                    plot_buffer = io.BytesIO()
+                    fig.savefig(plot_buffer, format="png", dpi=150)
+                    plt.close(fig)
+                    plot_buffer.seek(0)
+
+                    story.append(Paragraph("EMG Waveform", styles["Heading2"]))
+                    story.append(RLImage(plot_buffer, width=500, height=208))
+                    story.append(Spacer(1, 14))
+            except (ValueError, TypeError, OverflowError):
+                current_app.logger.warning("Could not create EMG waveform plot")
+
+        # Raw versus filtered EMG comparison graph.
+        raw_values = payload.get("raw_signal") or []
+        filtered_values = payload.get("signal") or []
+
+        if (
+            isinstance(raw_values, list)
+            and isinstance(filtered_values, list)
+            and len(raw_values) > 1
+            and len(filtered_values) > 1
+        ):
+            try:
+                raw_array = np.asarray(raw_values, dtype=float)
+                filtered_array = np.asarray(filtered_values, dtype=float)
+
+                count = min(len(raw_array), len(filtered_array))
+                raw_array = raw_array[:count]
+                filtered_array = filtered_array[:count]
+
+                valid = np.isfinite(raw_array) & np.isfinite(filtered_array)
+                raw_array = raw_array[valid]
+                filtered_array = filtered_array[valid]
+
+                if len(raw_array) > 1:
+                    fs = float(payload.get("sampling_rate") or 1000)
+                    if not np.isfinite(fs) or fs <= 0:
+                        fs = 1000.0
+
+                    step = max(1, len(raw_array) // 2000)
+                    time_axis = np.arange(0, len(raw_array), step)[:2000] / fs
+                    raw_plot = raw_array[::step][:2000]
+                    filtered_plot = filtered_array[::step][:2000]
+
+                    fig, axes = plt.subplots(2, 1, figsize=(7.2, 4.5), sharex=True)
+                    axes[0].plot(time_axis[:len(raw_plot)], raw_plot, linewidth=0.7)
+                    axes[0].set_title("Raw EMG Signal")
+                    axes[0].set_ylabel("Amplitude")
+                    axes[0].grid(True, alpha=0.3)
+
+                    axes[1].plot(time_axis[:len(filtered_plot)], filtered_plot, linewidth=0.7)
+                    axes[1].set_title("Filtered EMG Signal")
+                    axes[1].set_xlabel("Time (s)")
+                    axes[1].set_ylabel("Amplitude")
+                    axes[1].grid(True, alpha=0.3)
+
+                    fig.tight_layout()
+                    comparison_buffer = io.BytesIO()
+                    fig.savefig(comparison_buffer, format="png", dpi=150)
+                    plt.close(fig)
+                    comparison_buffer.seek(0)
+
+                    story.append(Paragraph(
+                        "Raw vs Filtered EMG Comparison",
+                        styles["Heading2"],
+                    ))
+                    story.append(RLImage(comparison_buffer, width=500, height=312))
+                    story.append(Spacer(1, 14))
+
+                    # Overlay graph: raw and filtered signals on the same axes.
+                    fig, ax = plt.subplots(figsize=(7.2, 3.2))
+                    overlay_time = np.arange(len(raw_plot)) * step / fs
+
+                    ax.plot(
+                        overlay_time,
+                        raw_plot,
+                        linewidth=0.7,
+                        label="Raw EMG",
+                        alpha=0.7,
+                    )
+                    ax.plot(
+                        overlay_time,
+                        filtered_plot,
+                        linewidth=0.8,
+                        label="Filtered EMG",
+                        alpha=0.9,
+                    )
+                    ax.set_title("Raw vs Filtered EMG Overlay")
+                    ax.set_xlabel("Time (s)")
+                    ax.set_ylabel("Amplitude")
+                    ax.legend()
+                    ax.grid(True, alpha=0.3)
+                    fig.tight_layout()
+
+                    overlay_buffer = io.BytesIO()
+                    fig.savefig(overlay_buffer, format="png", dpi=150)
+                    plt.close(fig)
+                    overlay_buffer.seek(0)
+
+                    story.append(Paragraph(
+                        "Overlay Comparison",
+                        styles["Heading2"],
+                    ))
+                    story.append(RLImage(overlay_buffer, width=500, height=222))
+                    story.append(Spacer(1, 14))
+
+                    # Difference signal: raw minus filtered.
+                    difference_plot = raw_plot - filtered_plot
+                    difference_rms = float(np.sqrt(np.mean(difference_plot ** 2)))
+                    difference_max = float(np.max(np.abs(difference_plot)))
+                    difference_mean = float(np.mean(difference_plot))
+
+                    fig, ax = plt.subplots(figsize=(7.2, 3.0))
+                    ax.plot(
+                        overlay_time,
+                        difference_plot,
+                        linewidth=0.7,
+                        label="Raw - Filtered",
+                    )
+                    ax.axhline(0, linewidth=0.8, linestyle="--")
+                    ax.set_title("EMG Difference Signal")
+                    ax.set_xlabel("Time (s)")
+                    ax.set_ylabel("Amplitude Difference")
+                    ax.grid(True, alpha=0.3)
+                    ax.legend()
+                    fig.tight_layout()
+
+                    difference_buffer = io.BytesIO()
+                    fig.savefig(difference_buffer, format="png", dpi=150)
+                    plt.close(fig)
+                    difference_buffer.seek(0)
+
+                    story.append(Paragraph(
+                        "Raw - Filtered Difference",
+                        styles["Heading2"],
+                    ))
+                    story.append(RLImage(difference_buffer, width=500, height=208))
+                    story.append(Spacer(1, 8))
+
+                    difference_table = [
+                        ["Difference Metric", "Value"],
+                        ["Difference RMS", f"{difference_rms:.6f}"],
+                        ["Maximum Absolute Difference", f"{difference_max:.6f}"],
+                        ["Mean Difference", f"{difference_mean:.6f}"],
+                    ]
+                    diff_table = Table(difference_table, colWidths=[250, 180])
+                    diff_table.setStyle(TableStyle([
+                        ("BACKGROUND", (0, 0), (-1, 0), colors.lightgrey),
+                        ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
+                        ("PADDING", (0, 0), (-1, -1), 6),
+                    ]))
+                    story.append(diff_table)
+                    story.append(Spacer(1, 14))
+
+                    # Frequency-domain comparison using FFT.
+                    if len(raw_array) > 1 and len(filtered_array) > 1:
+                        raw_fft_signal = raw_array - np.mean(raw_array)
+                        filtered_fft_signal = filtered_array - np.mean(filtered_array)
+
+                        fft_freq = np.fft.rfftfreq(count, d=1.0 / fs)
+                        raw_magnitude = np.abs(np.fft.rfft(raw_fft_signal))
+                        filtered_magnitude = np.abs(np.fft.rfft(filtered_fft_signal))
+
+                        # Normalize magnitudes to make the spectra easier to compare.
+                        raw_magnitude = raw_magnitude / max(count, 1)
+                        filtered_magnitude = filtered_magnitude / max(count, 1)
+
+                        max_frequency = min(fs / 2.0, 500.0)
+                        frequency_mask = fft_freq <= max_frequency
+
+                        fig, ax = plt.subplots(figsize=(7.2, 3.2))
+                        ax.plot(
+                            fft_freq[frequency_mask],
+                            raw_magnitude[frequency_mask],
+                            linewidth=0.8,
+                            label="Raw EMG",
+                            alpha=0.8,
+                        )
+                        ax.plot(
+                            fft_freq[frequency_mask],
+                            filtered_magnitude[frequency_mask],
+                            linewidth=0.8,
+                            label="Filtered EMG",
+                            alpha=0.9,
+                        )
+                        ax.set_title("Raw vs Filtered EMG Frequency Spectrum")
+                        ax.set_xlabel("Frequency (Hz)")
+                        ax.set_ylabel("Magnitude")
+                        ax.legend()
+                        ax.grid(True, alpha=0.3)
+                        fig.tight_layout()
+
+                        fft_buffer = io.BytesIO()
+                        fig.savefig(fft_buffer, format="png", dpi=150)
+                        plt.close(fig)
+                        fft_buffer.seek(0)
+
+                        story.append(Paragraph(
+                            "Frequency-Domain Comparison (FFT)",
+                            styles["Heading2"],
+                        ))
+                        story.append(RLImage(fft_buffer, width=500, height=222))
+                        story.append(Spacer(1, 14))
+
+            except (ValueError, TypeError, OverflowError):
+                current_app.logger.warning("Could not create raw/filtered EMG comparison plot")
+
+        story.append(Paragraph(
+            "Educational signal-processing output only; not intended for clinical diagnosis.",
+            styles["Italic"],
+        ))
+
+        doc.build(story)
+        buffer.seek(0)
+
+        return send_file(
+            buffer,
+            mimetype="application/pdf",
+            as_attachment=True,
+            download_name="EMG_Analysis_Report.pdf",
+        )
+
+    except Exception:
+        current_app.logger.exception("Failed to generate EMG PDF report")
+        return jsonify({
+            "success": False,
+            "error": "Could not generate the EMG PDF report. Please analyze the signal again and retry.",
+        }), 500
 
 @app.route(
     "/upload_emg",
@@ -2054,7 +2384,8 @@ def calculate_ppg_heart_rate(
 
 def process_ppg_signal(
     signal_data,
-    method
+    method,
+    sampling_rate=100
 ):
 
     signal_data = np.asarray(
@@ -2094,6 +2425,11 @@ def process_ppg_signal(
             maximum - minimum
         )
 
+    # Detect PPG peaks.
+    # Keep the complete waveform; peak indices are returned separately by the API.
+    if method == "peaks":
+        return signal_data
+
     # Filtering
     if method in [
         "filter",
@@ -2104,9 +2440,9 @@ def process_ppg_signal(
 
             b, a = signal.butter(
                 3,
-                [0.5, 8],
+                [0.5, min(8.0, sampling_rate * 0.45)],
                 btype="bandpass",
-                fs=100
+                fs=sampling_rate
             )
 
             return signal.filtfilt(
@@ -2138,6 +2474,35 @@ def process_ppg_signal(
 
     return signal_data
 
+
+
+
+def detect_ppg_peaks(signal_data, sampling_rate):
+    """Return sample indices of prominent PPG peaks."""
+    values = np.asarray(signal_data, dtype=float).flatten()
+
+    if len(values) < 3 or not np.all(np.isfinite(values)):
+        return []
+
+    if SCIPY_AVAILABLE:
+        centered = values - np.median(values)
+        prominence = max(float(np.std(centered)) * 0.3, 1e-9)
+        distance = max(int(sampling_rate * 0.4), 1)
+
+        peaks, _ = signal.find_peaks(
+            centered,
+            distance=distance,
+            prominence=prominence
+        )
+        return peaks.astype(int).tolist()
+
+    peaks = []
+    for i in range(1, len(values) - 1):
+        if values[i] > values[i - 1] and values[i] > values[i + 1]:
+            if not peaks or i - peaks[-1] >= int(sampling_rate * 0.4):
+                peaks.append(i)
+
+    return peaks
 
 @app.route(
     "/upload_ppg",
@@ -2185,25 +2550,35 @@ def ppg_process():
             or "original"
         )
 
+        sampling_rate = float(
+            request.form.get("sampling_rate", 125)
+        )
+
+        if not np.isfinite(sampling_rate) or sampling_rate <= 0:
+            return jsonify({
+                "success": False,
+                "error": "Sampling rate must be a positive number."
+            }), 400
+
         processed = process_ppg_signal(
             ppg_data,
-            method
+            method,
+            sampling_rate=sampling_rate
         )
 
-        # Default sampling rate
-        sampling_rate = float(
-            request.form.get(
-                "sampling_rate",
-                100
-            )
+        # Detect peaks on the actual processed waveform.
+        peak_indices = detect_ppg_peaks(
+            processed,
+            sampling_rate
         )
 
-        heart_rate = (
-            calculate_ppg_heart_rate(
-                processed,
-                sampling_rate
-            )
-        )
+        # Calculate heart rate from detected peak intervals.
+        if len(peak_indices) >= 2:
+            intervals = np.diff(peak_indices) / sampling_rate
+            intervals = intervals[(intervals > 0.3) & (intervals < 2.0)]
+            heart_rate = round(float(60 / np.mean(intervals)), 1) if len(intervals) else 0
+        else:
+            heart_rate = 0
 
         return jsonify({
 
@@ -2211,6 +2586,9 @@ def ppg_process():
 
             "signal":
                 processed.tolist(),
+
+            "peak_indices":
+                peak_indices,
 
             "heart_rate":
                 heart_rate,
@@ -2254,6 +2632,123 @@ def ppg_process():
             "error":
                 str(e)
         }), 500
+
+
+@app.route("/download/ppg/report", methods=["POST"])
+def download_ppg_report():
+    try:
+        payload = request.get_json(silent=True) or {}
+        values = np.asarray(payload.get("signal", []), dtype=float).flatten()
+
+        if values.size == 0:
+            return jsonify({
+                "success": False,
+                "error": "No processed PPG signal was provided."
+            }), 400
+
+        if not np.all(np.isfinite(values)):
+            return jsonify({
+                "success": False,
+                "error": "The PPG signal contains invalid values."
+            }), 400
+
+        sampling_rate = float(payload.get("sampling_rate", 100))
+        if not np.isfinite(sampling_rate) or sampling_rate <= 0:
+            return jsonify({
+                "success": False,
+                "error": "Sampling rate must be a positive number."
+            }), 400
+
+        heart_rate = payload.get("heart_rate", "Not available")
+        minimum = float(np.min(values))
+        maximum = float(np.max(values))
+        duration = len(values) / sampling_rate
+
+        buffer = io.BytesIO()
+        doc = SimpleDocTemplate(
+            buffer,
+            pagesize=A4,
+            title="PPG Signal Analysis Report"
+        )
+        styles = getSampleStyleSheet()
+        story = [
+            Paragraph("PPG Signal Analysis Report", styles["Title"]),
+            Spacer(1, 12),
+            Paragraph(
+                "Photoplethysmography (PPG) signal processing summary",
+                styles["Normal"]
+            ),
+            Spacer(1, 14),
+        ]
+
+        table_data = [
+            ["Parameter", "Value"],
+            ["Samples", str(len(values))],
+            ["Sampling rate", f"{sampling_rate:g} Hz"],
+            ["Duration", f"{duration:.3f} seconds"],
+            ["Heart rate estimate", f"{heart_rate} BPM"],
+            ["Minimum signal value", f"{minimum:.6g}"],
+            ["Maximum signal value", f"{maximum:.6g}"],
+            ["Report generated", datetime.now().strftime("%Y-%m-%d %H:%M:%S")],
+        ]
+
+        table = Table(table_data, colWidths=[200, 250])
+        table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#123b5d")),
+            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+            ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
+            ("PADDING", (0, 0), (-1, -1), 7),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ]))
+        story.extend([table, Spacer(1, 18)])
+
+        figure, axis = plt.subplots(figsize=(8, 3.2))
+        time_values = np.arange(len(values)) / sampling_rate
+        axis.plot(time_values, values, linewidth=0.8)
+        axis.set_title("Processed PPG Waveform")
+        axis.set_xlabel("Time (seconds)")
+        axis.set_ylabel("Signal amplitude")
+        axis.grid(True, alpha=0.3)
+        figure.tight_layout()
+
+        graph_buffer = io.BytesIO()
+        figure.savefig(graph_buffer, format="png", dpi=150)
+        plt.close(figure)
+        graph_buffer.seek(0)
+
+        story.append(RLImage(graph_buffer, width=480, height=192))
+        story.extend([
+            Spacer(1, 14),
+            Paragraph(
+                "Educational analysis only. This report is not a medical "
+                "diagnosis and should not be used alone for clinical decisions.",
+                styles["Italic"]
+            ),
+        ])
+
+        doc.build(story)
+        buffer.seek(0)
+
+        return send_file(
+            buffer,
+            mimetype="application/pdf",
+            as_attachment=True,
+            download_name="PPG_Analysis_Report.pdf"
+        )
+
+    except (TypeError, ValueError) as exc:
+        return jsonify({
+            "success": False,
+            "error": f"Invalid PPG report data: {exc}"
+        }), 400
+    except Exception:
+        app.logger.exception("Failed to generate PPG PDF report")
+        return jsonify({
+            "success": False,
+            "error": "Could not generate the PPG PDF report."
+        }), 500
+
+
 # =========================================================
 # X-RAY IMAGE PROCESSING
 # =========================================================
@@ -2763,12 +3258,83 @@ def handle_ultrasound_request():
             or "original"
         )
 
-        original = load_image(file)
+        filename = (file.filename or "").lower()
+        selected_frame = max(0, int(request.form.get("frame_index", 0) or 0))
+        frame_count = 1
+        dicom_metadata = {}
 
-        processed = process_ultrasound(
-            original,
-            method
-        )
+        # DICOM (single-frame and multiframe ultrasound)
+        if filename.endswith((".dcm", ".dicom")) or file.mimetype in ("application/dicom", "application/dicom+json"):
+            if not PYDICOM_AVAILABLE:
+                raise ValueError("DICOM support requires pydicom. Install it with: pip install pydicom")
+            file.seek(0)
+            ds = pydicom.dcmread(file, force=True)
+            if not hasattr(ds, "pixel_array"):
+                raise ValueError("DICOM file contains no image PixelData.")
+            pixels = np.asarray(ds.pixel_array)
+            frame_count = int(getattr(ds, "NumberOfFrames", 1) or 1)
+            if frame_count > 1:
+                if selected_frame >= frame_count:
+                    selected_frame = frame_count - 1
+                pixels = pixels[selected_frame]
+            else:
+                selected_frame = 0
+            # Ultrasound may be grayscale or RGB/YBR; convert to grayscale for existing filters.
+            if pixels.ndim == 3 and pixels.shape[-1] in (3, 4):
+                pixels = np.asarray(Image.fromarray(pixels.astype(np.uint8)).convert("L"))
+            elif pixels.ndim > 2:
+                pixels = np.squeeze(pixels)
+                if pixels.ndim != 2:
+                    raise ValueError("Unsupported DICOM pixel layout: " + str(pixels.shape))
+            pixels = np.asarray(pixels, dtype=np.float32)
+            finite = pixels[np.isfinite(pixels)]
+            if finite.size == 0:
+                raise ValueError("DICOM frame has no valid pixel values.")
+            lo, hi = np.percentile(finite, [1, 99])
+            if hi <= lo:
+                lo, hi = float(np.min(finite)), float(np.max(finite))
+            if hi <= lo:
+                display = np.zeros(pixels.shape, dtype=np.uint8)
+            else:
+                display = np.clip((pixels - lo) * 255.0 / (hi - lo), 0, 255).astype(np.uint8)
+            original = Image.fromarray(display, mode="L")
+            # Generate compact, browser-friendly previews for cine playback and frame thumbnails.
+            cine_frames = []
+            if frame_count > 1:
+                all_pixels = np.asarray(ds.pixel_array)
+                for frame_no in range(frame_count):
+                    frame_pixels = np.asarray(all_pixels[frame_no])
+                    if frame_pixels.ndim == 3 and frame_pixels.shape[-1] in (3, 4):
+                        frame_pixels = np.asarray(Image.fromarray(frame_pixels.astype(np.uint8)).convert("L"))
+                    elif frame_pixels.ndim > 2:
+                        frame_pixels = np.squeeze(frame_pixels)
+                    frame_pixels = np.asarray(frame_pixels, dtype=np.float32)
+                    frame_finite = frame_pixels[np.isfinite(frame_pixels)]
+                    if frame_finite.size == 0:
+                        continue
+                    f_lo, f_hi = np.percentile(frame_finite, [1, 99])
+                    if f_hi <= f_lo:
+                        f_lo, f_hi = float(np.min(frame_pixels)), float(np.max(frame_pixels))
+                    if f_hi <= f_lo:
+                        f_display = np.zeros(frame_pixels.shape, dtype=np.uint8)
+                    else:
+                        f_display = np.clip((frame_pixels - f_lo) * 255.0 / (f_hi - f_lo), 0, 255).astype(np.uint8)
+                    f_img = Image.fromarray(f_display, mode="L")
+                    f_img.thumbnail((420, 420))
+                    cine_frames.append(image_to_base64(f_img))
+            else:
+                cine_frames = [image_to_base64(original)]
+            dicom_metadata = {
+                "modality": str(getattr(ds, "Modality", "US")),
+                "manufacturer": str(getattr(ds, "Manufacturer", "Unknown")),
+                "model": str(getattr(ds, "ManufacturerModelName", "Unknown")),
+                "frames": frame_count,
+                "frame_index": selected_frame
+            }
+        else:
+            original = load_image(file)
+
+        processed = process_ultrasound(original, method)
 
         original_b64 = image_to_base64(
             original
@@ -2799,6 +3365,10 @@ def handle_ultrasound_request():
             "minimum": round(float(np.min(arr)), 2),
             "maximum": round(float(np.max(arr)), 2),
             "mean": round(float(np.mean(arr)), 2),
+            "frame_count": int(frame_count),
+            "frame_index": int(selected_frame),
+            "cine_frames": cine_frames,
+            "dicom_metadata": dicom_metadata,
             "download_url": "/download/ultrasound"
         })
 
@@ -2908,7 +3478,7 @@ def too_large(error):
 
         "error":
             "Uploaded file is too large. "
-            "Maximum size is 50 MB."
+            "Maximum size is 100 MB."
 
     }), 413
 
@@ -2953,6 +3523,6 @@ if __name__ == "__main__":
 
     app.run(
         host="127.0.0.1",
-        port=5000,
+        port=5001,
         debug=True
     )

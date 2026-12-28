@@ -7,638 +7,533 @@
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>
-        Ultrasound Analysis | Biomedical Processing Platform
-    </title>
-
+    <title>Ultrasound Analysis | Biomedical Processing Platform</title>
 
     <style>
         * {
             box-sizing: border-box;
-            margin: 0;
-            padding: 0;
         }
 
-
         body {
-
-            font-family:
-                Arial,
-                Helvetica,
-                sans-serif;
-
-            background: #f3f7fb;
-
-            color: #183247;
-
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            background: #f4f8fc;
+            color: #17324d;
         }
 
 
         /* ================= HEADER ================= */
 
-        header {
-
-            background: #123b5d;
-
-            color: white;
-
-            padding: 18px 32px;
+        .header {
+            height: 75px;
+            background: white;
+            border-bottom: 1px solid #dce7f1;
 
             display: flex;
-
             align-items: center;
-
             justify-content: space-between;
 
-            box-shadow:
-                0 2px 10px rgba(0, 0, 0, 0.12);
+            padding: 0 30px;
 
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
         }
 
 
-        .brand {
-
+        .logo {
             display: flex;
-
             align-items: center;
-
             gap: 12px;
-
         }
 
 
-        .brand-icon {
+        .logo-icon {
+            width: 45px;
+            height: 45px;
 
-            width: 44px;
-
-            height: 44px;
+            background: #0d6efd;
+            color: white;
 
             border-radius: 10px;
 
-            background: #1d6fa5;
-
             display: flex;
-
             align-items: center;
-
             justify-content: center;
 
-            font-size: 24px;
-
+            font-size: 25px;
         }
 
 
-        .brand h1 {
-
+        .logo h2 {
+            margin: 0;
             font-size: 20px;
-
         }
 
 
-        .brand p {
-
+        .logo span {
             font-size: 12px;
-
-            opacity: 0.8;
-
-            margin-top: 3px;
-
+            color: #718096;
         }
 
 
-        .back {
+        /* ================= LAYOUT ================= */
 
-            color: white;
+        .layout {
+            display: flex;
+            min-height: calc(100vh - 75px);
+        }
+
+
+        /* ================= SIDEBAR ================= */
+
+        .sidebar {
+            width: 230px;
+            background: white;
+
+            border-right: 1px solid #dce7f1;
+
+            padding: 20px 12px;
+        }
+
+
+        .sidebar-title {
+            font-size: 12px;
+            color: #8293a7;
+
+            padding: 10px 14px;
+
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+
+        .nav-item {
+            display: block;
+
+            padding: 13px 15px;
+
+            margin: 5px 0;
+
+            border-radius: 9px;
 
             text-decoration: none;
 
-            background:
-                rgba(255, 255, 255, 0.12);
-
-            padding: 9px 14px;
-
-            border-radius: 8px;
-
-            font-size: 13px;
-
-        }
-
-
-        /* ================= CONTAINER ================= */
-
-        .container {
-
-            max-width: 1400px;
-
-            margin: 25px auto;
-
-            padding: 0 22px;
-
-        }
-
-
-        /* ================= PAGE TITLE ================= */
-
-        .page-title {
-
-            background: white;
-
-            border: 1px solid #dce7ef;
-
-            border-left:
-                5px solid #1d6fa5;
-
-            border-radius: 12px;
-
-            padding: 20px 22px;
-
-            margin-bottom: 18px;
-
-        }
-
-
-        .page-title h2 {
-
-            font-size: 25px;
-
-            color: #123b5d;
-
-        }
-
-
-        .page-title p {
-
-            margin-top: 7px;
-
-            color: #687b8b;
+            color: #35516b;
 
             font-size: 14px;
 
+            transition: 0.2s;
+        }
+
+
+        .nav-item:hover {
+            background: #eef6ff;
+        }
+
+
+        .nav-item.active {
+            background: #0d6efd;
+            color: white;
+            font-weight: bold;
+        }
+
+
+        /* ================= MAIN ================= */
+
+        .main {
+            flex: 1;
+            padding: 25px;
+            overflow-x: auto;
+        }
+
+
+        .page-header {
+            background: linear-gradient(135deg,
+                    #eaf4ff,
+                    #ffffff);
+
+            border: 1px solid #d8e9f8;
+
+            border-radius: 14px;
+
+            padding: 22px 25px;
+
+            margin-bottom: 20px;
+        }
+
+
+        .page-header h1 {
+            margin: 0 0 7px;
+
+            font-size: 27px;
+
+            color: #123b5d;
+        }
+
+
+        .page-header p {
+            margin: 0;
+
+            color: #60758a;
         }
 
 
         /* ================= CARD ================= */
 
         .card {
-
             background: white;
 
-            border: 1px solid #dce7ef;
+            border: 1px solid #dce7f1;
 
-            border-radius: 12px;
+            border-radius: 14px;
 
-            padding: 18px;
+            padding: 20px;
 
-            margin-bottom: 18px;
+            margin-bottom: 20px;
 
             box-shadow:
-                0 3px 12px rgba(25, 60, 85, 0.05);
-
+                0 3px 12px rgba(24, 61, 91, 0.06);
         }
 
 
         .card-title {
+            margin: 0 0 16px;
 
-            font-size: 17px;
+            font-size: 18px;
 
             color: #123b5d;
-
-            margin-bottom: 14px;
-
         }
 
 
         /* ================= UPLOAD ================= */
 
-        .upload-box {
+        .upload-area {
+            border: 2px dashed #9ec7ed;
 
-            border:
-                2px dashed #a9c9df;
+            border-radius: 12px;
 
-            background: #f8fcff;
-
-            border-radius: 10px;
-
-            padding: 24px;
+            padding: 25px;
 
             text-align: center;
 
+            background: #f8fcff;
         }
 
 
-        .upload-box .icon {
-
+        .upload-icon {
             font-size: 38px;
-
-            margin-bottom: 8px;
-
+            margin-bottom: 10px;
         }
 
 
-        .upload-box p {
-
-            color: #718392;
-
-            font-size: 13px;
-
-            margin: 8px 0 15px;
-
-        }
-
-
-        input[type=file] {
-
-            max-width: 100%;
-
-            padding: 9px;
-
+        .file-input {
+            margin: 12px 0;
         }
 
 
         /* ================= CONTROLS ================= */
 
         .controls {
-
             display: flex;
-
-            align-items: center;
 
             flex-wrap: wrap;
 
-            gap: 10px;
+            gap: 12px;
 
+            align-items: center;
         }
 
 
         select {
+            padding: 11px 14px;
 
-            padding: 10px 12px;
+            border: 1px solid #cbd9e6;
 
-            border:
-                1px solid #cbd9e3;
-
-            border-radius: 7px;
+            border-radius: 8px;
 
             background: white;
 
-            color: #29475d;
-
+            font-size: 14px;
         }
 
 
         button {
+            border: none;
 
-            border: 0;
+            border-radius: 8px;
 
-            border-radius: 7px;
-
-            padding: 10px 15px;
+            padding: 11px 18px;
 
             cursor: pointer;
 
+            font-size: 14px;
+
             font-weight: bold;
 
+            transition: 0.2s;
         }
 
 
         button:hover {
-
-            opacity: 0.9;
-
+            transform: translateY(-1px);
         }
 
 
-        .primary {
-
-            background: #176ea5;
-
+        .btn-primary {
+            background: #0d6efd;
             color: white;
-
         }
 
 
-        .secondary {
-
-            background: #edf3f7;
-
-            color: #29475d;
-
-        }
-
-
-        .success {
-
-            background: #17854b;
-
+        .btn-success {
+            background: #159957;
             color: white;
-
         }
 
 
-        /* ================= STATUS ================= */
-
-        .status {
-
-            margin-top: 13px;
-
-            padding: 11px 13px;
-
-            border-radius: 7px;
-
-            display: none;
-
-            font-size: 13px;
-
+        .btn-secondary {
+            background: #e9f0f7;
+            color: #294760;
         }
 
 
-        .status.show {
-
-            display: block;
-
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
         }
 
 
-        .status.ok {
+        /* ================= IMAGE GRID ================= */
 
-            background: #e8f7ee;
-
-            color: #166b3d;
-
-            border:
-                1px solid #bce3ca;
-
-        }
-
-
-        .status.err {
-
-            background: #fff0f0;
-
-            color: #9d2929;
-
-            border:
-                1px solid #efc2c2;
-
-        }
-
-
-        /* ================= VIEWERS ================= */
-
-        .viewer-grid {
-
+        .image-grid {
             display: grid;
 
             grid-template-columns:
-                1fr 1fr;
+                repeat(2, minmax(0, 1fr));
 
-            gap: 18px;
-
+            gap: 20px;
         }
 
 
-        .viewer-card {
+        .image-card {
+            background: #f8fbfe;
 
-            border:
-                1px solid #d9e5ed;
+            border: 1px solid #d7e5f0;
 
-            border-radius: 10px;
+            border-radius: 12px;
 
             overflow: hidden;
-
-            background: white;
-
         }
 
 
-        .viewer-head {
+        .image-card-header {
+            padding: 12px 15px;
 
-            padding: 11px 14px;
+            background: #edf6ff;
 
-            background: #edf5fa;
-
-            border-bottom:
-                1px solid #d9e5ed;
+            border-bottom: 1px solid #d7e5f0;
 
             font-weight: bold;
 
-            color: #174766;
-
+            color: #17486d;
         }
 
 
         .viewer {
-
             height: 500px;
 
-            background: #111820;
-
-            overflow: hidden;
-
-            position: relative;
+            background: #111827;
 
             display: flex;
 
             align-items: center;
-
             justify-content: center;
 
+            overflow: hidden;
+
+            position: relative;
         }
 
 
         .viewer img {
-
             max-width: 100%;
-
             max-height: 100%;
 
             object-fit: contain;
 
             transform-origin: center center;
 
-            transition:
-                transform 0.18s ease;
+            transition: transform 0.2s ease;
 
-            display: none;
-
+            user-select: none;
         }
 
 
-        .placeholder {
+        /* ================= ZOOM CONTROLS ================= */
 
-            color: #7f929f;
+        .viewer-controls {
+            padding: 12px;
 
-            font-size: 13px;
+            background: white;
 
-            text-align: center;
-
-        }
-
-
-        /* ================= VIEWER BUTTONS ================= */
-
-        .viewer-tools {
+            border-top: 1px solid #d7e5f0;
 
             display: flex;
 
-            align-items: center;
-
             justify-content: center;
 
-            flex-wrap: wrap;
+            gap: 8px;
 
-            gap: 7px;
-
-            padding: 10px;
-
-            border-top:
-                1px solid #d9e5ed;
-
-        }
-
-
-        .tool {
-
-            padding: 7px 11px;
-
-            background: #edf3f7;
-
-            color: #29475d;
-
-            border:
-                1px solid #d2e0e9;
-
-            font-size: 13px;
-
+            align-items: center;
         }
 
 
         .zoom-label {
-
-            min-width: 55px;
+            min-width: 65px;
 
             text-align: center;
 
-            font-size: 12px;
-
             font-weight: bold;
 
-            color: #486477;
-
+            color: #36566f;
         }
 
 
-        /* ================= DOWNLOAD ================= */
+        .small-btn {
+            padding: 8px 12px;
 
-        .download-row {
+            border-radius: 7px;
 
-            display: flex;
+            background: #edf4fa;
 
-            justify-content: flex-end;
+            color: #20425c;
 
-            margin-top: 15px;
-
+            border: 1px solid #d1e0eb;
         }
 
 
-        /* ================= INFORMATION ================= */
+        /* ================= INFO ================= */
 
         .info-grid {
-
             display: grid;
 
             grid-template-columns:
                 repeat(4, 1fr);
 
             gap: 12px;
-
         }
 
 
-        .info {
+        .info-box {
+            background: #f7fbff;
 
-            background: #f8fbfd;
+            border: 1px solid #dceaf5;
 
-            border:
-                1px solid #dce8ef;
+            border-radius: 9px;
+
+            padding: 14px;
+        }
+
+
+        .info-label {
+            font-size: 12px;
+
+            color: #71869a;
+
+            margin-bottom: 5px;
+        }
+
+
+        .info-value {
+            font-weight: bold;
+
+            color: #173d5b;
+        }
+
+
+        /* ================= STATUS ================= */
+
+        .status {
+            margin-top: 15px;
+
+            padding: 13px 15px;
 
             border-radius: 8px;
 
-            padding: 13px;
+            display: none;
 
+            font-weight: bold;
         }
 
 
-        .info small {
-
+        .status.success {
             display: block;
 
-            color: #748896;
+            background: #e8f8ee;
 
-            font-size: 11px;
+            color: #15733b;
 
-            margin-bottom: 5px;
-
+            border: 1px solid #b9e6c9;
         }
 
 
-        .info strong {
+        .status.error {
+            display: block;
 
-            color: #173e58;
+            background: #fff0f0;
 
-            font-size: 14px;
+            color: #a32929;
 
+            border: 1px solid #f0bcbc;
+        }
+
+
+        /* ================= DOWNLOAD ================= */
+
+        .download-area {
+            display: flex;
+
+            justify-content: flex-end;
+
+            margin-top: 18px;
         }
 
 
         /* ================= RESPONSIVE ================= */
 
-        @media (max-width: 900px) {
+        @media (max-width: 1000px) {
 
-            .viewer-grid {
-
-                grid-template-columns: 1fr;
-
+            .sidebar {
+                width: 190px;
             }
 
+            .image-grid {
+                grid-template-columns: 1fr;
+            }
 
             .info-grid {
-
                 grid-template-columns:
                     repeat(2, 1fr);
-
             }
 
         }
 
 
-        @media (max-width: 600px) {
+        @media (max-width: 700px) {
 
-            header {
-
-                padding: 15px;
-
+            .sidebar {
+                display: none;
             }
 
-
-            .container {
-
-                padding: 0 12px;
-
+            .main {
+                padding: 12px;
             }
-
 
             .viewer {
-
                 height: 400px;
-
             }
 
-
             .info-grid {
-
                 grid-template-columns: 1fr;
-
             }
 
         }
@@ -650,476 +545,407 @@
 <body>
 
 
-    <!-- =====================================================
-     HEADER
-====================================================== -->
+    <!-- ================= HEADER ================= -->
 
-    <header>
+    <header class="header">
 
+        <div class="logo">
 
-        <div class="brand">
-
-
-            <div class="brand-icon">
-
+            <div class="logo-icon">
                 🏥
-
             </div>
-
 
             <div>
 
-                <h1>
-                    Biomedical Processing Platform
-                </h1>
+                <h2>
+                    Biomedical Image Processing
+                </h2>
 
-                <p>
-                    Medical Imaging & Signal Analysis
-                </p>
+                <span>
+                    Medical Imaging & Analysis Platform
+                </span>
 
             </div>
 
-
         </div>
-
-
-        <a href="/" class="back">
-
-            ← Dashboard
-
-        </a>
-
 
     </header>
 
 
+    <!-- ================= MAIN LAYOUT ================= -->
 
-    <div class="container">
-
-
-        <!-- =================================================
-         PAGE TITLE
-    ================================================== -->
-
-        <section class="page-title">
+    <div class="layout">
 
 
-            <h2>
+        <!-- ================= SIDEBAR ================= -->
 
-                🔊 Ultrasound Image Analysis
+        <aside class="sidebar">
 
-            </h2>
-
-
-            <p>
-
-                Upload, enhance and analyze
-                ultrasound medical images.
-
-            </p>
+            <div class="sidebar-title">
+                Imaging Modules
+            </div>
 
 
-        </section>
+            <a href="/" class="nav-item">
+                🏠 Dashboard
+            </a>
 
 
-
-        <!-- =================================================
-         UPLOAD
-    ================================================== -->
-
-        <section class="card">
+            <a href="/mri" class="nav-item">
+                🧠 MRI Analysis
+            </a>
 
 
-            <h3 class="card-title">
-
-                Patient Image Upload
-
-            </h3>
+            <a href="/ct" class="nav-item">
+                🫁 CT Scan Analysis
+            </a>
 
 
-            <div class="upload-box">
+            <a href="/xray" class="nav-item">
+                🩻 X-Ray Analysis
+            </a>
 
 
-                <div class="icon">
+            <a href="/ultrasound" class="nav-item active">
 
-                    🩺
+                🔊 Ultrasound Analysis
 
-                </div>
+            </a>
 
 
-                <strong>
+            <a href="/ecg" class="nav-item">
+                ❤️ ECG Analysis
+            </a>
 
-                    Select Ultrasound Image
 
-                </strong>
+            <a href="/ppg" class="nav-item">
+                🩸 PPG Analysis
+            </a>
 
+
+            <a href="/eeg" class="nav-item">
+                🧠 EEG Analysis
+            </a>
+
+
+            <a href="/emg" class="nav-item">
+                💪 EMG Analysis
+            </a>
+
+        </aside>
+
+
+        <!-- ================= CONTENT ================= -->
+
+        <main class="main">
+
+
+            <div class="page-header">
+
+                <h1>
+                    🔊 Ultrasound Image Processing
+                </h1>
 
                 <p>
-
-                    Supported formats:
-                    JPG, JPEG, PNG and DICOM
-
+                    Upload, enhance and analyze ultrasound
+                    medical images using image processing techniques.
                 </p>
 
-
-                <input type="file" id="ultrasoundFile" accept=".jpg,.jpeg,.png,.dcm,image/jpeg,image/png">
-
-
             </div>
 
 
-        </section>
+            <!-- ================= UPLOAD ================= -->
 
+            <div class="card">
 
+                <h2 class="card-title">
+                    Upload Ultrasound Image
+                </h2>
 
-        <!-- =================================================
-         PROCESSING
-    ================================================== -->
 
-        <section class="card">
+                <div class="upload-area">
 
-
-            <h3 class="card-title">
-
-                Processing Controls
-
-            </h3>
-
-
-            <div class="controls">
-
-
-                <select id="method">
-
-
-                    <option value="original">
-
-                        Original
-
-                    </option>
-
-
-                    <option value="contrast">
-
-                        Contrast Enhancement
-
-                    </option>
-
-
-                    <option value="denoise">
-
-                        Noise Reduction
-
-                    </option>
-
-
-                    <option value="sharpen">
-
-                        Sharpening
-
-                    </option>
-
-
-                    <option value="edge">
-
-                        Edge Detection
-
-                    </option>
-
-
-                    <option value="threshold">
-
-                        Threshold / Segmentation
-
-                    </option>
-
-
-                </select>
-
-
-
-                <button class="primary" onclick="processUltrasound()">
-
-                    🔬 Upload & Analyze
-
-                </button>
-
-
-
-                <button class="secondary" onclick="resetPage()">
-
-                    ↺ Reset
-
-                </button>
-
-
-            </div>
-
-
-            <div id="status" class="status">
-
-            </div>
-
-
-        </section>
-
-
-
-        <!-- =================================================
-         IMAGE VIEWER
-    ================================================== -->
-
-        <section class="card">
-
-
-            <h3 class="card-title">
-
-                Ultrasound Image Viewer
-
-            </h3>
-
-
-            <div class="viewer-grid">
-
-
-
-                <!-- ORIGINAL -->
-
-                <div class="viewer-card">
-
-
-                    <div class="viewer-head">
-
-                        Original Ultrasound
-
+                    <div class="upload-icon">
+                        🩺
                     </div>
 
-
-                    <div class="viewer" id="originalViewer">
-
-
-                        <span class="placeholder" id="originalPlaceholder">
-
-                            Original image
-                            will appear here
-
-                        </span>
-
-
-                        <img id="originalImage" alt="Original Ultrasound">
-
-
-                    </div>
-
-
-
-                    <div class="viewer-tools">
-
-
-                        <button class="tool" onclick="zoomImage('original', -1)">
-
-                            −
-
-                        </button>
-
-
-                        <span class="zoom-label" id="originalZoom">
-
-                            100%
-
-                        </span>
-
-
-                        <button class="tool" onclick="zoomImage('original', 1)">
-
-                            +
-
-                        </button>
-
-
-                        <button class="tool" onclick="resetZoom('original')">
-
-                            ↺ Reset
-
-                        </button>
-
-
-                        <button class="tool" onclick="fullscreenImage('original')">
-
-                            ⛶ Fullscreen
-
-                        </button>
-
-
-                    </div>
-
-
-                </div>
-
-
-
-                <!-- PROCESSED -->
-
-                <div class="viewer-card">
-
-
-                    <div class="viewer-head">
-
-                        Processed Ultrasound
-
-                    </div>
-
-
-                    <div class="viewer" id="processedViewer">
-
-
-                        <span class="placeholder" id="processedPlaceholder">
-
-                            Processed image
-                            will appear here
-
-                        </span>
-
-
-                        <img id="processedImage" alt="Processed Ultrasound">
-
-
-                    </div>
-
-
-
-                    <div class="viewer-tools">
-
-
-                        <button class="tool" onclick="zoomImage('processed', -1)">
-
-                            −
-
-                        </button>
-
-
-                        <span class="zoom-label" id="processedZoom">
-
-                            100%
-
-                        </span>
-
-
-                        <button class="tool" onclick="zoomImage('processed', 1)">
-
-                            +
-
-                        </button>
-
-
-                        <button class="tool" onclick="resetZoom('processed')">
-
-                            ↺ Reset
-
-                        </button>
-
-
-                        <button class="tool" onclick="fullscreenImage('processed')">
-
-                            ⛶ Fullscreen
-
-                        </button>
-
-
-                    </div>
-
-
-                </div>
-
-
-            </div>
-
-
-
-            <!-- DOWNLOAD -->
-
-            <div class="download-row">
-
-
-                <button class="success" onclick="downloadResult()">
-
-                    ⬇️ Download Processed Image
-
-                </button>
-
-
-            </div>
-
-
-        </section>
-
-
-
-        <!-- =================================================
-         IMAGE INFORMATION
-    ================================================== -->
-
-        <section class="card">
-
-
-            <h3 class="card-title">
-
-                Image Information
-
-            </h3>
-
-
-            <div class="info-grid">
-
-
-                <div class="info">
-
-                    <small>
-                        File Name
-                    </small>
-
-                    <strong id="fileName">
-                        —
+                    <strong>
+                        Select Ultrasound Image
                     </strong>
 
-                </div>
+                    <p>
+                        Supported formats:
+                        JPG, JPEG, PNG, DICOM
+                    </p>
 
 
-                <div class="info">
+                    <input type="file" id="ultrasoundFile" class="file-input" accept=".jpg,.jpeg,.png,.dcm,.dicom">
 
-                    <small>
-                        Width
-                    </small>
-
-                    <strong id="imageWidth">
-                        —
-                    </strong>
-
-                </div>
-
-
-                <div class="info">
-
-                    <small>
-                        Height
-                    </small>
-
-                    <strong id="imageHeight">
-                        —
-                    </strong>
+                    <div
+                        style="margin-top:14px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;">
+                        <label for="frameIndex"><strong>DICOM frame (0-based):</strong></label>
+                        <input id="frameIndex" type="number" min="0" value="0"
+                            style="width:90px;padding:8px;border:1px solid #cbd5e1;border-radius:8px;">
+                        <small>For multiframe DICOM, choose a frame then click Process Image.</small>
+                    </div>
 
                 </div>
 
+            </div>
 
-                <div class="info">
 
-                    <small>
-                        Processing Method
-                    </small>
+            <!-- ================= CINE PLAYBACK + FRAME THUMBNAILS ================= -->
+            <div class="card" id="cineCard">
+                <h2 class="card-title">DICOM Cine Playback & Frame Gallery</h2>
+                <p style="color:#64748b;margin-top:-4px;">Multiframe DICOM frames are previewed here. Use Play/Pause,
+                    speed, or select a thumbnail to inspect a frame.</p>
+                <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;">
+                    <img id="cinePlayer" alt="Cine frame"
+                        style="display:none;max-width:100%;max-height:420px;background:#0f172a;border-radius:10px;margin:auto;">
+                    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                        <button class="btn-primary" type="button" onclick="toggleCine()" id="cinePlayBtn">▶ Play
+                            Cine</button>
+                        <label>Speed <select id="cineSpeed" onchange="changeCineSpeed()">
+                                <option value="120">8 fps</option>
+                                <option value="200" selected>5 fps</option>
+                                <option value="300">3.3 fps</option>
+                                <option value="500">2 fps</option>
+                            </select></label>
+                        <span id="cineFrameLabel">No frames loaded</span>
+                    </div>
+                </div>
+                <div id="frameThumbnails" style="display:flex;gap:8px;overflow-x:auto;padding:12px 2px;"></div>
+            </div>
 
-                    <strong id="processingMethod">
-                        —
-                    </strong>
+            <!-- ================= TWO DICOM COMPARISON ================= -->
+            <div class="card" id="dicomCompareCard">
+                <h2 class="card-title">Compare Two DICOM Ultrasound Files</h2>
+                <p style="color:#64748b;margin-top:-4px;">Upload two DICOM files to view their extracted images and
+                    basic metadata side by side.</p>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
+                    <label>File A<input type="file" id="compareFileA" accept=".dcm,.dicom"
+                            style="display:block;margin-top:8px;width:100%;"></label>
+                    <label>File B<input type="file" id="compareFileB" accept=".dcm,.dicom"
+                            style="display:block;margin-top:8px;width:100%;"></label>
+                </div>
+                <button class="btn-primary" type="button" onclick="compareDicoms()" style="margin-top:14px;">⚖️ Compare
+                    DICOMs</button>
+                <div id="compareStatus" class="status" style="margin-top:12px;"></div>
+                <div id="compareResults"
+                    style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:14px;">
+                </div>
+            </div>
+
+            <!-- ================= PROCESSING ================= -->
+
+            <div class="card">
+
+                <h2 class="card-title">
+                    Image Processing
+                </h2>
+
+
+                <div class="controls">
+
+
+                    <label>
+                        Processing Method:
+                    </label>
+
+
+                    <select id="method">
+
+                        <option value="original">
+                            Original
+                        </option>
+
+                        <option value="contrast">
+                            Contrast Enhancement
+                        </option>
+
+                        <option value="denoise">
+                            Noise Reduction
+                        </option>
+
+                        <option value="sharpen">
+                            Sharpening
+                        </option>
+
+                        <option value="edge">
+                            Edge Detection
+                        </option>
+
+                        <option value="threshold">
+                            Threshold / Segmentation
+                        </option>
+
+                    </select>
+
+
+                    <button class="btn-primary" onclick="processUltrasound()">
+
+                        🔬 Process Image
+
+                    </button>
+
+
+                    <button class="btn-secondary" onclick="resetPage()">
+
+                        ↺ Reset
+
+                    </button>
+
+                </div>
+
+
+                <div id="status" class="status">
+                </div>
+
+            </div>
+
+
+            <!-- ================= IMAGE VIEWERS ================= -->
+
+            <div class="card">
+
+                <h2 class="card-title">
+                    Image Viewer
+                </h2>
+
+
+                <div class="image-grid">
+
+
+                    <!-- ORIGINAL -->
+
+                    <div class="image-card">
+
+                        <div class="image-card-header">
+
+                            Original Ultrasound
+
+                        </div>
+
+
+                        <div class="viewer">
+
+                            <img id="originalImage" alt="Original Ultrasound">
+
+                        </div>
+
+
+                        <div class="viewer-controls">
+
+                            <button class="small-btn" onclick="zoomImage('original', 0.8)">
+
+                                −
+
+                            </button>
+
+
+                            <span id="originalZoom" class="zoom-label">
+
+                                100%
+
+                            </span>
+
+
+                            <button class="small-btn" onclick="zoomImage('original', 1.25)">
+
+                                +
+
+                            </button>
+
+
+                            <button class="small-btn" onclick="resetZoom('original')">
+
+                                ↺
+
+                            </button>
+
+
+                            <button class="small-btn" onclick="fullscreenImage('original')">
+
+                                ⛶
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- PROCESSED -->
+
+                    <div class="image-card">
+
+                        <div class="image-card-header">
+
+                            Processed Ultrasound
+
+                        </div>
+
+
+                        <div class="viewer">
+
+                            <img id="processedImage" alt="Processed Ultrasound">
+
+                        </div>
+
+
+                        <div class="viewer-controls">
+
+                            <button class="small-btn" onclick="zoomImage('processed', 0.8)">
+
+                                −
+
+                            </button>
+
+
+                            <span id="processedZoom" class="zoom-label">
+
+                                100%
+
+                            </span>
+
+
+                            <button class="small-btn" onclick="zoomImage('processed', 1.25)">
+
+                                +
+
+                            </button>
+
+
+                            <button class="small-btn" onclick="resetZoom('processed')">
+
+                                ↺
+
+                            </button>
+
+
+                            <button class="small-btn" onclick="fullscreenImage('processed')">
+
+                                ⛶
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+
+                </div>
+
+
+                <!-- DOWNLOAD -->
+
+                <div class="download-area">
+
+                    <button class="btn-success" onclick="downloadResult()">
+
+                        ⬇️ Download Processed Image
+
+                    </button>
 
                 </div>
 
@@ -1127,20 +953,93 @@
             </div>
 
 
-        </section>
+            <!-- ================= IMAGE INFORMATION ================= -->
 
+            <div class="card">
+
+                <h2 class="card-title">
+                    Image Information
+                </h2>
+
+
+                <div class="info-grid">
+
+
+                    <div class="info-box">
+
+                        <div class="info-label">
+                            File Name
+                        </div>
+
+                        <div class="info-value" id="fileName">
+
+                            —
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="info-box">
+
+                        <div class="info-label">
+                            Image Width
+                        </div>
+
+                        <div class="info-value" id="imageWidth">
+
+                            —
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="info-box">
+
+                        <div class="info-label">
+                            Image Height
+                        </div>
+
+                        <div class="info-value" id="imageHeight">
+
+                            —
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="info-box">
+
+                        <div class="info-label">
+                            Processing Method
+                        </div>
+
+                        <div class="info-value" id="processingMethod">
+
+                            —
+
+                        </div>
+
+                    </div>
+
+
+                </div>
+
+            </div>
+
+
+        </main>
 
     </div>
 
 
-
     <script>
 
-
-        /* =====================================================
+        /* ==========================================
            VARIABLES
-        ===================================================== */
-
+        ========================================== */
 
         let downloadURL =
             "/download/ultrasound";
@@ -1148,86 +1047,84 @@
 
         let originalScale = 1;
 
-
         let processedScale = 1;
+        let cineFrames = [];
+        let cineIndex = 0;
+        let cineTimer = null;
 
-
-
-        /* =====================================================
-           STATUS
-        ===================================================== */
-
-
-        function setStatus(
-            message,
-            type
-        ) {
-
-
-            const status =
-                document.getElementById(
-                    "status"
-                );
-
-
-            status.className =
-                "status show " +
-                (type || "");
-
-
-            status.innerText =
-                message;
-
+        function renderFrameGallery(frames, selected) {
+            cineFrames = Array.isArray(frames) ? frames : [];
+            cineIndex = Math.max(0, Math.min(Number(selected || 0), cineFrames.length - 1));
+            const player = document.getElementById("cinePlayer");
+            const gallery = document.getElementById("frameThumbnails");
+            gallery.innerHTML = "";
+            if (!cineFrames.length) {
+                player.style.display = "none";
+                document.getElementById("cineFrameLabel").textContent = "No frames loaded";
+                return;
+            }
+            player.style.display = "block";
+            player.src = cineFrames[cineIndex];
+            document.getElementById("cineFrameLabel").textContent = `Frame ${cineIndex + 1} / ${cineFrames.length}`;
+            cineFrames.forEach((src, i) => {
+                const b = document.createElement("button");
+                b.type = "button";
+                b.title = `Select frame ${i + 1}`;
+                b.style.cssText = `border:2px solid ${i === cineIndex ? '#2563eb' : '#cbd5e1'};border-radius:8px;padding:3px;background:white;flex:0 0 auto;cursor:pointer;`;
+                const im = document.createElement("img");
+                im.src = src; im.alt = `Frame ${i + 1}`; im.style.cssText = "width:90px;height:65px;object-fit:contain;display:block;";
+                const cap = document.createElement("small"); cap.textContent = `${i + 1}`;
+                b.append(im, cap); b.onclick = () => showCineFrame(i); gallery.appendChild(b);
+            });
+        }
+        function showCineFrame(i) {
+            if (!cineFrames.length) return;
+            cineIndex = (i + cineFrames.length) % cineFrames.length;
+            document.getElementById("cinePlayer").src = cineFrames[cineIndex];
+            document.getElementById("cineFrameLabel").textContent = `Frame ${cineIndex + 1} / ${cineFrames.length}`;
+            [...document.getElementById("frameThumbnails").children].forEach((b, n) => b.style.borderColor = n === cineIndex ? "#2563eb" : "#cbd5e1");
+        }
+        function toggleCine() {
+            if (cineTimer) { clearInterval(cineTimer); cineTimer = null; document.getElementById("cinePlayBtn").textContent = "▶ Play Cine"; return; }
+            if (cineFrames.length < 2) { document.getElementById("cineFrameLabel").textContent = "Upload a multiframe DICOM first"; return; }
+            document.getElementById("cinePlayBtn").textContent = "⏸ Pause Cine";
+            cineTimer = setInterval(() => showCineFrame(cineIndex + 1), Number(document.getElementById("cineSpeed").value || 200));
+        }
+        function changeCineSpeed() { if (cineTimer) { clearInterval(cineTimer); cineTimer = null; toggleCine(); } }
+        async function compareDicoms() {
+            const fa = document.getElementById("compareFileA").files[0];
+            const fb = document.getElementById("compareFileB").files[0];
+            const status = document.getElementById("compareStatus");
+            const results = document.getElementById("compareResults");
+            if (!fa || !fb) { status.className = "status error"; status.textContent = "Choose both DICOM files first."; return; }
+            status.className = "status"; status.textContent = "Processing both DICOM files…"; results.innerHTML = "";
+            async function loadOne(file) {
+                const fd = new FormData(); fd.append("file", file); fd.append("method", "original"); fd.append("frame_index", "0");
+                const response = await fetch("/upload_ultrasound", { method: "POST", body: fd });
+                const data = await response.json(); if (!response.ok || !data.success) throw new Error(data.error || `Failed: ${file.name}`);
+                return data;
+            }
+            try {
+                const [a, b] = await Promise.all([loadOne(fa), loadOne(fb)]);
+                [{ file: fa, data: a, label: "DICOM A" }, { file: fb, data: b, label: "DICOM B" }].forEach(item => {
+                    const panel = document.createElement("div"); panel.style.cssText = "border:1px solid #dbe4ef;border-radius:12px;padding:12px;background:#f8fafc;";
+                    const title = document.createElement("h3"); title.textContent = item.label + " — " + item.file.name;
+                    const img = document.createElement("img"); img.src = item.data.original_image.startsWith("data:") ? item.data.original_image : "data:image/png;base64," + item.data.original_image; img.alt = item.label; img.style.cssText = "width:100%;max-height:360px;object-fit:contain;background:#0f172a;border-radius:8px;";
+                    const meta = document.createElement("p"); meta.textContent = `${item.data.width} × ${item.data.height} px | Frames: ${item.data.frame_count} | Modality: ${item.data.dicom_metadata?.modality || 'DICOM'}`;
+                    panel.append(title, img, meta); results.appendChild(panel);
+                });
+                status.className = "status success"; status.textContent = "Comparison ready. Images are displayed side by side; this is a visual comparison, not a diagnostic result.";
+            } catch (err) { status.className = "status error"; status.textContent = "Comparison failed: " + err.message; }
         }
 
-
-
-        /* =====================================================
-           IMAGE SOURCE
-        ===================================================== */
-
-
-        function toImageSource(
-            value
-        ) {
-
-
-            if (!value) {
-
-                return "";
-
-            }
-
-
-            if (
-                value.startsWith(
-                    "data:"
-                )
-            ) {
-
-                return value;
-
-            }
-
-
-            return (
-                "data:image/png;base64," +
-                value
-            );
-
-        }
-
-
-
-        /* =====================================================
+        /* ==========================================
            PROCESS ULTRASOUND
-        ===================================================== */
-
+        ========================================== */
 
         async function processUltrasound() {
 
 
-            const input =
+            const fileInput =
                 document.getElementById(
                     "ultrasoundFile"
                 );
@@ -1239,32 +1136,31 @@
                 ).value;
 
 
-
-            if (
-                !input.files.length
-            ) {
-
-
-                setStatus(
-                    "⚠️ Please select an ultrasound image first.",
-                    "err"
+            const status =
+                document.getElementById(
+                    "status"
                 );
 
+
+            if (!fileInput.files.length) {
+
+                status.className =
+                    "status error";
+
+                status.innerText =
+                    "⚠️ Please select an ultrasound image.";
 
                 return;
 
             }
 
 
-
             const file =
-                input.files[0];
-
+                fileInput.files[0];
 
 
             const formData =
                 new FormData();
-
 
 
             formData.append(
@@ -1278,12 +1174,17 @@
                 method
             );
 
-
-
-            setStatus(
-                "⏳ Uploading and processing ultrasound image..."
+            formData.append(
+                "frame_index",
+                document.getElementById("frameIndex").value || "0"
             );
 
+
+            status.className =
+                "status";
+
+            status.innerText =
+                "⏳ Processing ultrasound image...";
 
 
             try {
@@ -1299,119 +1200,94 @@
                     );
 
 
-
                 const data =
                     await response.json();
 
 
+                if (!data.success) {
 
-                if (
-                    !response.ok ||
-                    !data.success
-                ) {
+                    status.className =
+                        "status error";
 
-
-                    setStatus(
+                    status.innerText =
                         "❌ " +
                         (
                             data.error ||
-                            "Ultrasound processing failed."
-                        ),
-                        "err"
-                    );
-
+                            "Processing failed."
+                        );
 
                     return;
 
                 }
 
 
-
-                const original =
-                    document.getElementById(
-                        "originalImage"
-                    );
+                let originalSrc =
+                    data.original_image;
 
 
-                const processed =
-                    document.getElementById(
-                        "processedImage"
-                    );
-
-
-
-                /* ORIGINAL IMAGE */
+                let processedSrc =
+                    data.processed_image;
 
 
                 if (
-                    data.original_image
+                    originalSrc &&
+                    !originalSrc.startsWith("data:")
                 ) {
 
-
-                    original.src =
-                        toImageSource(
-                            data.original_image
-                        );
-
-
-                    original.style.display =
-                        "block";
-
-
-                    document.getElementById(
-                        "originalPlaceholder"
-                    ).style.display =
-                        "none";
+                    originalSrc =
+                        "data:image/png;base64," +
+                        originalSrc;
 
                 }
 
 
-
-                /* PROCESSED IMAGE */
-
-
-                const processedData =
-                    data.processed_image ||
-                    data.image ||
-                    data.result;
-
-
-
                 if (
-                    processedData
+                    processedSrc &&
+                    !processedSrc.startsWith("data:")
                 ) {
 
-
-                    processed.src =
-                        toImageSource(
-                            processedData
-                        );
-
-
-                    processed.style.display =
-                        "block";
-
-
-                    document.getElementById(
-                        "processedPlaceholder"
-                    ).style.display =
-                        "none";
+                    processedSrc =
+                        "data:image/png;base64," +
+                        processedSrc;
 
                 }
 
 
+                document.getElementById(
+                    "originalImage"
+                ).src = originalSrc;
 
-                /* DOWNLOAD */
 
+                document.getElementById(
+                    "processedImage"
+                ).src = processedSrc;
+
+
+                document.getElementById(
+                    "originalImage"
+                ).style.display = "block";
+
+
+                document.getElementById(
+                    "processedImage"
+                ).style.display = "block";
+
+
+                /* Reset zoom */
+
+                resetZoom("original");
+
+                resetZoom("processed");
+
+
+                /* Download */
 
                 downloadURL =
                     data.download_url ||
                     "/download/ultrasound";
 
 
-
-                /* INFORMATION */
-
+                /* Information */
 
                 document.getElementById(
                     "fileName"
@@ -1419,118 +1295,92 @@
                     file.name;
 
 
-
                 document.getElementById(
                     "imageWidth"
                 ).innerText =
-                    data.width !== undefined
+                    data.width
                         ? data.width + " px"
                         : "—";
-
 
 
                 document.getElementById(
                     "imageHeight"
                 ).innerText =
-                    data.height !== undefined
+                    data.height
                         ? data.height + " px"
                         : "—";
-
 
 
                 document.getElementById(
                     "processingMethod"
                 ).innerText =
-                    data.method ||
                     method;
 
 
+                /* Success */
 
-                /* RESET ZOOM */
+                status.className =
+                    "status success";
 
+                status.innerText =
+                    "✅ Ultrasound processed successfully." +
+                    (data.frame_count > 1 ? " DICOM frame " + (data.frame_index + 1) + " of " + data.frame_count + " displayed." : "");
 
-                resetZoom(
-                    "original"
-                );
-
-
-                resetZoom(
-                    "processed"
-                );
-
-
-
-                setStatus(
-                    "✅ Ultrasound image processed successfully.",
-                    "ok"
-                );
-
+                if (data.frame_count > 1) {
+                    document.getElementById("frameIndex").max = data.frame_count - 1;
+                    document.getElementById("frameIndex").value = data.frame_index;
+                }
+                renderFrameGallery(data.cine_frames || [data.original_image], data.frame_index || 0);
 
             }
 
             catch (error) {
 
 
-                console.error(
-                    error
-                );
+                console.error(error);
 
 
-                setStatus(
-                    "❌ Server connection error. Check that Flask is running.",
-                    "err"
-                );
+                status.className =
+                    "status error";
+
+
+                status.innerText =
+                    "❌ Unable to connect to the server.";
 
             }
 
         }
 
 
-
-        /* =====================================================
+        /* ==========================================
            ZOOM
-        ===================================================== */
-
+        ========================================== */
 
         function zoomImage(
             type,
-            direction
+            multiplier
         ) {
 
 
-            const step =
-                direction > 0
-                    ? 1.25
-                    : 0.8;
+            if (type === "original") {
 
-
-
-            if (
-                type === "original"
-            ) {
-
-
-                originalScale *=
-                    step;
-
+                originalScale *= multiplier;
 
 
                 originalScale =
                     Math.max(
                         0.5,
                         Math.min(
-                            5,
-                            originalScale
+                            originalScale,
+                            5
                         )
                     );
-
 
 
                 document.getElementById(
                     "originalImage"
                 ).style.transform =
                     `scale(${originalScale})`;
-
 
 
                 document.getElementById(
@@ -1540,33 +1390,29 @@
                         originalScale * 100
                     ) + "%";
 
-
             }
+
 
             else {
 
 
-                processedScale *=
-                    step;
-
+                processedScale *= multiplier;
 
 
                 processedScale =
                     Math.max(
                         0.5,
                         Math.min(
-                            5,
-                            processedScale
+                            processedScale,
+                            5
                         )
                     );
-
 
 
                 document.getElementById(
                     "processedImage"
                 ).style.transform =
                     `scale(${processedScale})`;
-
 
 
                 document.getElementById(
@@ -1581,25 +1427,16 @@
         }
 
 
-
-        /* =====================================================
+        /* ==========================================
            RESET ZOOM
-        ===================================================== */
+        ========================================== */
+
+        function resetZoom(type) {
 
 
-        function resetZoom(
-            type
-        ) {
+            if (type === "original") {
 
-
-            if (
-                type === "original"
-            ) {
-
-
-                originalScale =
-                    1;
-
+                originalScale = 1;
 
 
                 document.getElementById(
@@ -1608,28 +1445,23 @@
                     "scale(1)";
 
 
-
                 document.getElementById(
                     "originalZoom"
                 ).innerText =
                     "100%";
 
-
             }
+
 
             else {
 
-
-                processedScale =
-                    1;
-
+                processedScale = 1;
 
 
                 document.getElementById(
                     "processedImage"
                 ).style.transform =
                     "scale(1)";
-
 
 
                 document.getElementById(
@@ -1642,89 +1474,62 @@
         }
 
 
-
-        /* =====================================================
+        /* ==========================================
            FULLSCREEN
-        ===================================================== */
+        ========================================== */
+
+        function fullscreenImage(type) {
 
 
-        function fullscreenImage(
-            type
-        ) {
+            let image;
 
 
-            const image =
-                document.getElementById(
+            if (type === "original") {
 
-                    type === "original"
-                        ? "originalImage"
-                        : "processedImage"
-
-                );
-
-
-
-            if (
-                !image.src
-            ) {
-
-
-                alert(
-                    "Please process an ultrasound image first."
-                );
-
-
-                return;
+                image =
+                    document.getElementById(
+                        "originalImage"
+                    );
 
             }
 
+            else {
+
+                image =
+                    document.getElementById(
+                        "processedImage"
+                    );
+
+            }
 
 
             if (
                 image.requestFullscreen
             ) {
 
-
                 image.requestFullscreen();
-
-
-            }
-
-            else if (
-                image.webkitRequestFullscreen
-            ) {
-
-
-                image.webkitRequestFullscreen();
 
             }
 
         }
 
 
-
-        /* =====================================================
+        /* ==========================================
            DOWNLOAD
-        ===================================================== */
-
+        ========================================== */
 
         function downloadResult() {
 
 
-            if (
-                !downloadURL
-            ) {
-
+            if (!downloadURL) {
 
                 alert(
                     "Please process an ultrasound image first."
                 );
 
-
                 return;
 
             }
-
 
 
             window.location.href =
@@ -1733,126 +1538,64 @@
         }
 
 
-
-        /* =====================================================
+        /* ==========================================
            RESET PAGE
-        ===================================================== */
-
+        ========================================== */
 
         function resetPage() {
+            if (cineTimer) { clearInterval(cineTimer); cineTimer = null; }
+            cineFrames = []; cineIndex = 0;
+            document.getElementById("frameThumbnails").innerHTML = "";
+            document.getElementById("cinePlayer").style.display = "none";
+            document.getElementById("cinePlayBtn").textContent = "▶ Play Cine";
+            document.getElementById("cineFrameLabel").textContent = "No frames loaded";
 
 
             document.getElementById(
                 "ultrasoundFile"
-            ).value =
-                "";
-
-
-
-            const original =
-                document.getElementById(
-                    "originalImage"
-                );
-
-
-            const processed =
-                document.getElementById(
-                    "processedImage"
-                );
-
-
-
-            original.removeAttribute(
-                "src"
-            );
-
-
-            processed.removeAttribute(
-                "src"
-            );
-
-
-
-            original.style.display =
-                "none";
-
-
-            processed.style.display =
-                "none";
-
+            ).value = "";
 
 
             document.getElementById(
-                "originalPlaceholder"
-            ).style.display =
-                "block";
+                "originalImage"
+            ).removeAttribute("src");
 
 
             document.getElementById(
-                "processedPlaceholder"
-            ).style.display =
-                "block";
-
+                "processedImage"
+            ).removeAttribute("src");
 
 
             document.getElementById(
                 "fileName"
-            ).innerText =
-                "—";
+            ).innerText = "—";
 
 
             document.getElementById(
                 "imageWidth"
-            ).innerText =
-                "—";
+            ).innerText = "—";
 
 
             document.getElementById(
                 "imageHeight"
-            ).innerText =
-                "—";
+            ).innerText = "—";
 
 
             document.getElementById(
                 "processingMethod"
-            ).innerText =
-                "—";
-
-
-
-            originalScale =
-                1;
-
-
-            processedScale =
-                1;
-
-
-
-            resetZoom(
-                "original"
-            );
-
-
-            resetZoom(
-                "processed"
-            );
-
+            ).innerText = "—";
 
 
             document.getElementById(
                 "status"
-            ).className =
-                "status";
+            ).className = "status";
 
 
-            document.getElementById(
-                "status"
-            ).innerText =
-                "";
+            resetZoom("original");
+
+            resetZoom("processed");
 
         }
-
 
     </script>
 

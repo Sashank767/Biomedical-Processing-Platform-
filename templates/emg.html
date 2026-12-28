@@ -435,9 +435,9 @@
                 signal and extracted features.
             </p>
 
-            <a id="reportButton" class="download-btn" href="/generate_emg_report" target="_blank">
+            <button id="reportButton" class="download-btn" type="button" onclick="generateEMGReport()">
                 Generate EMG PDF Report
-            </a>
+            </button>
 
         </div>
 
@@ -453,6 +453,7 @@
     <script>
 
         let currentFilter = "band-pass";
+        let latestEMGReportData = null;
 
 
         // ---------------------------------------------------------
@@ -1003,6 +1004,21 @@
                 // SUCCESS
                 // -------------------------------------------------
 
+                latestEMGReportData = {
+                    sampling_rate: data.sampling_rate,
+                    samples: data.samples,
+                    method: data.method || currentFilter,
+                    features: features,
+                    dominant_frequency: dominantFrequency,
+                    peak: peak,
+                    signal: Array.isArray(data.filtered_signal)
+                        ? data.filtered_signal
+                        : (Array.isArray(data.signal) ? data.signal : []),
+                    raw_signal: Array.isArray(data.raw_signal)
+                        ? data.raw_signal
+                        : []
+                };
+
                 showMessage(
                     "✅ EMG analysis completed successfully.",
                     "success"
@@ -1022,6 +1038,46 @@
                     error.message,
                     "error"
                 );
+            }
+        }
+
+
+        async function generateEMGReport() {
+            if (!latestEMGReportData) {
+                showMessage("Please analyze an EMG file before generating the report.", "error");
+                return;
+            }
+
+            try {
+                const response = await fetch("/generate_emg_report", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(latestEMGReportData)
+                });
+
+                if (!response.ok) {
+                    let message = "PDF report generation failed.";
+                    try {
+                        const errorData = await response.json();
+                        message = errorData.error || message;
+                    } catch (_) {}
+                    throw new Error(message);
+                }
+
+                const blob = await response.blob();
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                link.href = url;
+                link.download = "EMG_Analysis_Report.pdf";
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                URL.revokeObjectURL(url);
+
+                showMessage("EMG PDF report downloaded successfully.", "success");
+            } catch (error) {
+                console.error("EMG PDF ERROR:", error);
+                showMessage("Could not generate PDF: " + error.message, "error");
             }
         }
 

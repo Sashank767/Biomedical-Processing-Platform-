@@ -270,11 +270,238 @@
             margin-top: 50px;
         }
 
+        /* =========================================================
+           ADVANCED MRI VIEWER
+        ========================================================= */
+
+        .viewer {
+            position: relative;
+
+            height: 460px;
+
+            background: #0b1220;
+
+            border-radius: 10px;
+
+            overflow: hidden;
+
+            border: 1px solid #cbd5e1;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            cursor: grab;
+
+            touch-action: none;
+        }
+
+        .viewer:active {
+            cursor: grabbing;
+        }
+
+        .viewer img {
+            width: auto !important;
+
+            max-width: none !important;
+
+            max-height: none !important;
+
+            object-fit: contain;
+
+            background: transparent !important;
+
+            border-radius: 0 !important;
+
+            display: block;
+
+            transform-origin: center center;
+
+            will-change: transform, filter;
+
+            user-select: none;
+
+            -webkit-user-drag: none;
+
+            pointer-events: none;
+        }
+
+        .viewer-label {
+            position: absolute;
+
+            top: 10px;
+
+            left: 10px;
+
+            z-index: 5;
+
+            padding: 5px 9px;
+
+            border-radius: 6px;
+
+            background: rgba(15, 23, 42, 0.78);
+
+            color: white;
+
+            font-size: 12px;
+
+            font-weight: bold;
+
+            letter-spacing: .3px;
+        }
+
+        .viewer-status {
+            position: absolute;
+
+            right: 10px;
+
+            top: 10px;
+
+            z-index: 5;
+
+            padding: 5px 9px;
+
+            border-radius: 6px;
+
+            background: rgba(15, 23, 42, 0.78);
+
+            color: #e2e8f0;
+
+            font-size: 12px;
+        }
+
+        /* =========================
+           VIEWER CONTROLS
+        ========================== */
+
+        .viewer-tools {
+            margin-top: 16px;
+
+            padding: 14px;
+
+            background: #f8fafc;
+
+            border: 1px solid #e2e8f0;
+
+            border-radius: 10px;
+        }
+
+        .viewer-toolbar {
+            display: flex;
+
+            flex-wrap: wrap;
+
+            align-items: center;
+
+            justify-content: center;
+
+            gap: 8px;
+        }
+
+        .viewer-toolbar button {
+            margin-top: 0;
+
+            padding: 9px 12px;
+
+            min-width: 42px;
+
+            font-size: 13px;
+
+            border-radius: 7px;
+        }
+
+        .viewer-toolbar .tool-primary {
+            background: #123b5d;
+        }
+
+        .viewer-toolbar .tool-secondary {
+            background: #475569;
+        }
+
+        .viewer-toolbar .tool-danger {
+            background: #64748b;
+        }
+
+        /* =========================
+           SLIDERS
+        ========================== */
+
+        .viewer-slider-row {
+            display: grid;
+
+            grid-template-columns:
+                95px 1fr 48px;
+
+            align-items: center;
+
+            gap: 10px;
+
+            margin-top: 12px;
+        }
+
+        .viewer-slider-row label {
+            margin: 0;
+
+            font-size: 13px;
+        }
+
+        .viewer-slider-row input[type="range"] {
+            width: 100%;
+
+            padding: 0;
+
+            border: 0;
+
+            background: transparent;
+        }
+
+        .viewer-value {
+            text-align: right;
+
+            font-size: 12px;
+
+            color: #475569;
+
+            font-weight: bold;
+        }
+
+        .viewer-hint {
+            margin-top: 10px;
+
+            text-align: center;
+
+            color: #64748b;
+
+            font-size: 12px;
+        }
+
+        /* =========================
+           FULLSCREEN
+        ========================== */
+
+        .viewer:fullscreen {
+            width: 100vw;
+
+            height: 100vh;
+
+            border-radius: 0;
+
+            background: #020617;
+        }
+
+        .viewer:fullscreen img {
+            max-width: none !important;
+
+            max-height: none !important;
+        }
+
         /* =========================
            MOBILE
         ========================== */
 
-        @media (max-width: 600px) {
+        @media (max-width: 700px) {
 
             header {
                 padding: 20px;
@@ -292,6 +519,19 @@
                 padding: 20px;
             }
 
+            .viewer {
+                height: 360px;
+            }
+
+            .viewer-toolbar button {
+                flex: 1 1 auto;
+            }
+
+            .viewer-slider-row {
+                grid-template-columns:
+                    80px 1fr 45px;
+            }
+
         }
     </style>
 
@@ -302,8 +542,8 @@
 
 
     <!-- =========================================================
-     HEADER
-========================================================= -->
+         HEADER
+    ========================================================== -->
 
     <header>
 
@@ -319,8 +559,8 @@
 
 
     <!-- =========================================================
-     MAIN
-========================================================= -->
+         MAIN
+    ========================================================== -->
 
     <div class="container">
 
@@ -331,8 +571,8 @@
 
 
         <!-- =====================================================
-         MRI PROCESSING CARD
-    ====================================================== -->
+             MRI PROCESSING CARD
+        ====================================================== -->
 
         <div class="card">
 
@@ -345,8 +585,8 @@
 
 
                 <!-- =========================
-                 MRI IMAGE
-            ========================== -->
+                     MRI IMAGE
+                ========================== -->
 
                 <label>
                     Upload MRI Image
@@ -356,8 +596,8 @@
 
 
                 <!-- =========================
-                 MRI TYPE
-            ========================== -->
+                     MRI TYPE
+                ========================== -->
 
                 <label>
                     MRI Image Type
@@ -389,8 +629,8 @@
 
 
                 <!-- =========================
-                 PROCESSING METHOD
-            ========================== -->
+                     PROCESSING METHOD
+                ========================== -->
 
                 <label>
                     Processing Method
@@ -399,9 +639,7 @@
                 <select id="method">
 
 
-                    <!-- =====================
-                     NOISE REDUCTION
-                ====================== -->
+                    <!-- NOISE REDUCTION -->
 
                     <optgroup label="🧹 Noise Reduction">
 
@@ -416,9 +654,7 @@
                     </optgroup>
 
 
-                    <!-- =====================
-                     ENHANCEMENT
-                ====================== -->
+                    <!-- ENHANCEMENT -->
 
                     <optgroup label="✨ Image Enhancement">
 
@@ -453,9 +689,7 @@
                     </optgroup>
 
 
-                    <!-- =====================
-                     EDGE DETECTION
-                ====================== -->
+                    <!-- EDGE DETECTION -->
 
                     <optgroup label="🔍 Edge & Feature Detection">
 
@@ -482,9 +716,7 @@
                     </optgroup>
 
 
-                    <!-- =====================
-                     SEGMENTATION & ROI
-                ====================== -->
+                    <!-- SEGMENTATION -->
 
                     <optgroup label="🎯 Segmentation & ROI">
 
@@ -499,9 +731,7 @@
                     </optgroup>
 
 
-                    <!-- =====================
-                     INTENSITY PROCESSING
-                ====================== -->
+                    <!-- INTENSITY -->
 
                     <optgroup label="🎨 Intensity Processing">
 
@@ -524,8 +754,8 @@
 
 
                 <!-- =========================
-                 ANALYZE BUTTON
-            ========================== -->
+                     ANALYZE
+                ========================== -->
 
                 <button type="submit">
 
@@ -543,8 +773,8 @@
 
 
         <!-- =====================================================
-         RESULTS
-    ====================================================== -->
+             RESULTS
+        ====================================================== -->
 
         <div class="card" id="results">
 
@@ -556,7 +786,7 @@
             <div class="image-grid">
 
 
-                <!-- ORIGINAL -->
+                <!-- ORIGINAL MRI -->
 
                 <div class="image-box">
 
@@ -564,12 +794,24 @@
                         Original MRI
                     </h3>
 
-                    <img id="originalImage" alt="Original MRI">
+                    <div class="viewer" id="originalViewer">
+
+                        <div class="viewer-label">
+                            ORIGINAL
+                        </div>
+
+                        <div class="viewer-status" id="originalStatus">
+                            100%
+                        </div>
+
+                        <img id="originalImage" alt="Original MRI" draggable="false">
+
+                    </div>
 
                 </div>
 
 
-                <!-- PROCESSED -->
+                <!-- PROCESSED MRI -->
 
                 <div class="image-box">
 
@@ -577,7 +819,19 @@
                         Processed MRI
                     </h3>
 
-                    <img id="processedImage" alt="Processed MRI">
+                    <div class="viewer" id="processedViewer">
+
+                        <div class="viewer-label">
+                            PROCESSED
+                        </div>
+
+                        <div class="viewer-status" id="processedStatus">
+                            100%
+                        </div>
+
+                        <img id="processedImage" alt="Processed MRI" draggable="false">
+
+                    </div>
 
                 </div>
 
@@ -585,9 +839,107 @@
             </div>
 
 
-            <!-- =========================
-             RESULT INFORMATION
-        ========================== -->
+            <!-- =================================================
+                 ADVANCED VIEWER CONTROLS
+            ================================================== -->
+
+            <div class="viewer-tools">
+
+
+                <div class="viewer-toolbar">
+
+
+                    <button type="button" class="tool-primary" onclick="zoomOut()">
+                        − Zoom Out
+                    </button>
+
+
+                    <button type="button" class="tool-primary" onclick="zoomIn()">
+                        + Zoom In
+                    </button>
+
+
+                    <button type="button" class="tool-secondary" onclick="fitImages()">
+                        ⛶ Fit
+                    </button>
+
+
+                    <button type="button" class="tool-secondary" onclick="rotateImages()">
+                        ↻ Rotate
+                    </button>
+
+
+                    <button type="button" class="tool-secondary" onclick="resetViewer()">
+                        ↺ Reset
+                    </button>
+
+
+                    <button type="button" class="tool-secondary" onclick="toggleFullscreen('originalViewer')">
+                        ⛶ Original
+                    </button>
+
+
+                    <button type="button" class="tool-secondary" onclick="toggleFullscreen('processedViewer')">
+                        ⛶ Processed
+                    </button>
+
+
+                </div>
+
+
+                <!-- BRIGHTNESS -->
+
+                <div class="viewer-slider-row">
+
+                    <label for="brightnessControl">
+                        ☀ Brightness
+                    </label>
+
+                    <input id="brightnessControl" type="range" min="50" max="180" value="100" step="1"
+                        oninput="updateViewerFromControls()">
+
+                    <span class="viewer-value" id="brightnessValue">
+                        100%
+                    </span>
+
+                </div>
+
+
+                <!-- CONTRAST -->
+
+                <div class="viewer-slider-row">
+
+                    <label for="contrastControl">
+                        ◐ Contrast
+                    </label>
+
+                    <input id="contrastControl" type="range" min="50" max="180" value="100" step="1"
+                        oninput="updateViewerFromControls()">
+
+                    <span class="viewer-value" id="contrastValue">
+                        100%
+                    </span>
+
+                </div>
+
+
+                <div class="viewer-hint">
+
+                    Mouse wheel = zoom
+                    &nbsp;•&nbsp;
+                    Drag = pan
+                    &nbsp;•&nbsp;
+                    Double-click = reset
+
+                </div>
+
+
+            </div>
+
+
+            <!-- =================================================
+                 RESULT INFORMATION
+            ================================================== -->
 
             <div class="info">
 
@@ -642,8 +994,8 @@
 
 
     <!-- =========================================================
-     FOOTER
-========================================================= -->
+         FOOTER
+    ========================================================== -->
 
     <footer>
 
@@ -654,10 +1006,578 @@
 
 
     <!-- =========================================================
-     JAVASCRIPT
-========================================================= -->
+         JAVASCRIPT
+    ========================================================== -->
 
     <script>
+
+
+        /* =====================================================
+           VIEWER STATE
+        ====================================================== */
+
+        const viewerState = {
+
+            scale: 1,
+
+            rotation: 0,
+
+            brightness: 100,
+
+            contrast: 100,
+
+            panX: 0,
+
+            panY: 0
+
+        };
+
+
+        let dragState = {
+
+            active: false,
+
+            startX: 0,
+
+            startY: 0,
+
+            startPanX: 0,
+
+            startPanY: 0
+
+        };
+
+
+        /* =====================================================
+           CLAMP
+        ====================================================== */
+
+        function clamp(
+            value,
+            min,
+            max
+        ) {
+
+            return Math.min(
+                Math.max(value, min),
+                max
+            );
+
+        }
+
+
+        /* =====================================================
+           UPDATE VIEWER
+        ====================================================== */
+
+        function updateViewer() {
+
+            const images = [
+
+                document.getElementById(
+                    "originalImage"
+                ),
+
+                document.getElementById(
+                    "processedImage"
+                )
+
+            ];
+
+
+            images.forEach(
+                function (image) {
+
+                    if (!image) {
+                        return;
+                    }
+
+
+                    image.style.transform =
+                        "translate("
+                        + viewerState.panX
+                        + "px, "
+                        + viewerState.panY
+                        + "px) "
+                        + "scale("
+                        + viewerState.scale
+                        + ") "
+                        + "rotate("
+                        + viewerState.rotation
+                        + "deg)";
+
+
+                    image.style.filter =
+                        "brightness("
+                        + viewerState.brightness
+                        + "%) contrast("
+                        + viewerState.contrast
+                        + "%)";
+
+                }
+            );
+
+
+            const zoomText =
+                Math.round(
+                    viewerState.scale * 100
+                ) + "%";
+
+
+            const originalStatus =
+                document.getElementById(
+                    "originalStatus"
+                );
+
+
+            const processedStatus =
+                document.getElementById(
+                    "processedStatus"
+                );
+
+
+            if (originalStatus) {
+
+                originalStatus.innerText =
+                    zoomText;
+
+            }
+
+
+            if (processedStatus) {
+
+                processedStatus.innerText =
+                    zoomText;
+
+            }
+
+
+            const brightnessControl =
+                document.getElementById(
+                    "brightnessControl"
+                );
+
+
+            const contrastControl =
+                document.getElementById(
+                    "contrastControl"
+                );
+
+
+            if (brightnessControl) {
+
+                brightnessControl.value =
+                    viewerState.brightness;
+
+            }
+
+
+            if (contrastControl) {
+
+                contrastControl.value =
+                    viewerState.contrast;
+
+            }
+
+
+            const brightnessValue =
+                document.getElementById(
+                    "brightnessValue"
+                );
+
+
+            const contrastValue =
+                document.getElementById(
+                    "contrastValue"
+                );
+
+
+            if (brightnessValue) {
+
+                brightnessValue.innerText =
+                    viewerState.brightness
+                    + "%";
+
+            }
+
+
+            if (contrastValue) {
+
+                contrastValue.innerText =
+                    viewerState.contrast
+                    + "%";
+
+            }
+
+        }
+
+
+        /* =====================================================
+           ZOOM IN
+        ====================================================== */
+
+        function zoomIn() {
+
+            viewerState.scale =
+                clamp(
+                    viewerState.scale + 0.1,
+                    0.5,
+                    4
+                );
+
+            updateViewer();
+
+        }
+
+
+        /* =====================================================
+           ZOOM OUT
+        ====================================================== */
+
+        function zoomOut() {
+
+            viewerState.scale =
+                clamp(
+                    viewerState.scale - 0.1,
+                    0.5,
+                    4
+                );
+
+            updateViewer();
+
+        }
+
+
+        /* =====================================================
+           ROTATE
+        ====================================================== */
+
+        function rotateImages() {
+
+            viewerState.rotation += 90;
+
+
+            if (
+                viewerState.rotation >= 360
+            ) {
+
+                viewerState.rotation = 0;
+
+            }
+
+
+            updateViewer();
+
+        }
+
+
+        /* =====================================================
+           FIT
+        ====================================================== */
+
+        function fitImages() {
+
+            viewerState.scale = 1;
+
+            viewerState.panX = 0;
+
+            viewerState.panY = 0;
+
+            updateViewer();
+
+        }
+
+
+        /* =====================================================
+           RESET
+        ====================================================== */
+
+        function resetViewer() {
+
+            viewerState.scale = 1;
+
+            viewerState.rotation = 0;
+
+            viewerState.brightness = 100;
+
+            viewerState.contrast = 100;
+
+            viewerState.panX = 0;
+
+            viewerState.panY = 0;
+
+
+            updateViewer();
+
+        }
+
+
+        /* =====================================================
+           BRIGHTNESS + CONTRAST
+        ====================================================== */
+
+        function updateViewerFromControls() {
+
+            const brightnessControl =
+                document.getElementById(
+                    "brightnessControl"
+                );
+
+
+            const contrastControl =
+                document.getElementById(
+                    "contrastControl"
+                );
+
+
+            if (brightnessControl) {
+
+                viewerState.brightness =
+                    Number(
+                        brightnessControl.value
+                    );
+
+            }
+
+
+            if (contrastControl) {
+
+                viewerState.contrast =
+                    Number(
+                        contrastControl.value
+                    );
+
+            }
+
+
+            updateViewer();
+
+        }
+
+
+        /* =====================================================
+           FULLSCREEN
+        ====================================================== */
+
+        function toggleFullscreen(
+            viewerId
+        ) {
+
+            const viewer =
+                document.getElementById(
+                    viewerId
+                );
+
+
+            if (!viewer) {
+                return;
+            }
+
+
+            if (
+                !document.fullscreenElement
+                &&
+                viewer.requestFullscreen
+            ) {
+
+                viewer.requestFullscreen();
+
+            }
+
+            else if (
+                document.fullscreenElement
+                &&
+                document.exitFullscreen
+            ) {
+
+                document.exitFullscreen();
+
+            }
+
+        }
+
+
+        /* =====================================================
+           MOUSE WHEEL + PAN
+        ====================================================== */
+
+        function setupViewer(
+            viewerId
+        ) {
+
+            const viewer =
+                document.getElementById(
+                    viewerId
+                );
+
+
+            if (!viewer) {
+                return;
+            }
+
+
+            /* MOUSE WHEEL ZOOM */
+
+            viewer.addEventListener(
+                "wheel",
+                function (event) {
+
+                    event.preventDefault();
+
+
+                    if (
+                        event.deltaY < 0
+                    ) {
+
+                        zoomIn();
+
+                    }
+
+                    else {
+
+                        zoomOut();
+
+                    }
+
+                },
+                {
+                    passive: false
+                }
+            );
+
+
+            /* DRAG START */
+
+            viewer.addEventListener(
+                "pointerdown",
+                function (event) {
+
+                    dragState.active = true;
+
+
+                    dragState.startX =
+                        event.clientX;
+
+
+                    dragState.startY =
+                        event.clientY;
+
+
+                    dragState.startPanX =
+                        viewerState.panX;
+
+
+                    dragState.startPanY =
+                        viewerState.panY;
+
+
+                    viewer.setPointerCapture(
+                        event.pointerId
+                    );
+
+                }
+            );
+
+
+            /* DRAG MOVE */
+
+            viewer.addEventListener(
+                "pointermove",
+                function (event) {
+
+                    if (
+                        !dragState.active
+                    ) {
+
+                        return;
+
+                    }
+
+
+                    viewerState.panX =
+                        dragState.startPanX
+                        +
+                        (
+                            event.clientX
+                            -
+                            dragState.startX
+                        );
+
+
+                    viewerState.panY =
+                        dragState.startPanY
+                        +
+                        (
+                            event.clientY
+                            -
+                            dragState.startY
+                        );
+
+
+                    updateViewer();
+
+                }
+            );
+
+
+            /* DRAG END */
+
+            viewer.addEventListener(
+                "pointerup",
+                function () {
+
+                    dragState.active =
+                        false;
+
+                }
+            );
+
+
+            viewer.addEventListener(
+                "pointercancel",
+                function () {
+
+                    dragState.active =
+                        false;
+
+                }
+            );
+
+
+            /* DOUBLE CLICK RESET */
+
+            viewer.addEventListener(
+                "dblclick",
+                function () {
+
+                    resetViewer();
+
+                }
+            );
+
+        }
+
+
+        /* =====================================================
+           INITIALIZE VIEWERS
+        ====================================================== */
+
+        setupViewer(
+            "originalViewer"
+        );
+
+
+        setupViewer(
+            "processedViewer"
+        );
+
+
+        updateViewer();
+
+
+        /* =====================================================
+           MRI FORM PROCESSING
+        ====================================================== */
 
         document
             .getElementById("mriForm")
@@ -674,30 +1594,40 @@
 
                     const file =
                         document
-                            .getElementById("mriFile")
+                            .getElementById(
+                                "mriFile"
+                            )
                             .files[0];
 
 
                     const mriType =
                         document
-                            .getElementById("mriType")
+                            .getElementById(
+                                "mriType"
+                            )
                             .value;
 
 
                     const method =
                         document
-                            .getElementById("method")
+                            .getElementById(
+                                "method"
+                            )
                             .value;
 
 
                     const message =
                         document
-                            .getElementById("message");
+                            .getElementById(
+                                "message"
+                            );
 
 
                     const results =
                         document
-                            .getElementById("results");
+                            .getElementById(
+                                "results"
+                            );
 
 
                     /* =========================
@@ -759,6 +1689,7 @@
                                 "/upload_mri",
                                 {
                                     method: "POST",
+
                                     body: formData
                                 }
                             );
@@ -769,12 +1700,14 @@
 
 
                         if (
-                            !response.ok ||
+                            !response.ok
+                            ||
                             !data.success
                         ) {
 
                             throw new Error(
-                                data.error ||
+                                data.error
+                                ||
                                 "MRI processing failed."
                             );
 
@@ -782,7 +1715,7 @@
 
 
                         /* =========================
-                           DISPLAY IMAGES
+                           DISPLAY ORIGINAL
                         ========================== */
 
                         document
@@ -792,6 +1725,10 @@
                             .src =
                             data.original_image;
 
+
+                        /* =========================
+                           DISPLAY PROCESSED
+                        ========================== */
 
                         document
                             .getElementById(
@@ -827,9 +1764,12 @@
                             )
                             .innerText =
                             data.width
-                            + " × "
-                            + data.height
-                            + " pixels";
+                            +
+                            " × "
+                            +
+                            data.height
+                            +
+                            " pixels";
 
 
                         /* =========================
@@ -842,6 +1782,13 @@
                             )
                             .href =
                             data.download_url;
+
+
+                        /* =========================
+                           RESET VIEWER
+                        ========================== */
+
+                        resetViewer();
 
 
                         /* =========================
@@ -862,12 +1809,12 @@
 
                         message.innerText =
                             "❌ "
-                            + error.message;
+                            +
+                            error.message;
 
                     }
 
                 }
-
             );
 
     </script>
