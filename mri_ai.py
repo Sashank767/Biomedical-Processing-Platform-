@@ -13,7 +13,6 @@ from scipy import ndimage
 from flask import Blueprint, request, jsonify, render_template_string, send_from_directory
 from werkzeug.utils import secure_filename
 
-from ai_models.mri_tumor_segmentation.web_inference import predict_tumor
 
 
 mri_ai_bp = Blueprint("mri_ai", __name__, url_prefix="/mri-ai")
@@ -567,6 +566,7 @@ def segment():
             saved[name] = path
 
         # Existing AI inference logic preserved
+        from ai_models.mri_tumor_segmentation.web_inference import predict_tumor
         prediction, output_image = predict_tumor(
             saved["t1"],
             saved["t1ce"],
